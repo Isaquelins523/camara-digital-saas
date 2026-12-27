@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getCurrentChamber } from "@/lib/tenant";
 import { formatCurrencyBRL, formatDateBR } from "@/lib/format";
+import { labelProcurementStatus, labelPtBr } from "@/lib/labels";
 import { parseTransparencyFilters, queryLicitacoes } from "@/lib/pntp/queries";
 import { TransparencyShell } from "@/components/transparencia/TransparencyShell";
 import { RealUpdateBanner } from "@/components/transparencia/RealUpdateBanner";
@@ -92,7 +93,7 @@ export default async function LicitacoesPage({
                 <TableCell>
                   <p className="font-mono font-bold text-civic-950">{p.processNumber}</p>
                   <Badge variant="navy" className="mt-1">
-                    {p.modality}
+                    {labelPtBr(p.modality)}
                   </Badge>
                   <p className="mt-1 text-xs text-ink-muted">Publicado: {formatDateBR(p.publishedAt)}</p>
                 </TableCell>
@@ -118,7 +119,7 @@ export default async function LicitacoesPage({
                 </TableCell>
                 <TableCell>
                   <Badge variant={p.status === "HOMOLOGATED" || p.status === "CONCLUDED" ? "green" : "yellow"}>
-                    {p.status}
+                    {labelProcurementStatus(p.status)}
                   </Badge>
                 </TableCell>
               </TableRow>

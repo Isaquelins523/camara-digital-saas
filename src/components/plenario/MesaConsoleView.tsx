@@ -530,7 +530,7 @@ export function MesaConsoleView({ initialSnapshot }: { initialSnapshot: MesaSnap
                   Ordem do Dia &amp; Deliberações Nominais
                 </CardTitle>
                 <CardDescription>
-                  Abertura de votação exige a sessão na fase <strong>ORDEM_DO_DIA</strong> (RI Art. 134).
+                  Abertura de votação exige a sessão na fase <strong>Ordem do Dia</strong> (RI Art. 134).
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">

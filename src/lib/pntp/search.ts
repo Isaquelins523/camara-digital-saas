@@ -1,5 +1,6 @@
 import { assertChamberId, prisma } from "@/lib/prisma";
 import { formatCurrencyBRL, formatDateBR, normalizeSearchText } from "@/lib/format";
+import { labelPtBr } from "@/lib/labels";
 
 export type SearchResultCategory =
   | "PROPOSICAO"
@@ -190,7 +191,7 @@ export async function searchTransparencyPortal(params: {
         id: `prop-${p.id}`,
         category: "PROPOSICAO",
         categoryLabel: "Proposição Legislativa",
-        title: `${p.type.replace(/_/g, " ")} nº ${String(p.number).padStart(3, "0")}/${p.year} (${p.protocolNumber})`,
+        title: `${labelPtBr(p.type)} nº ${String(p.number).padStart(3, "0")}/${p.year} (${p.protocolNumber})`,
         subtitle: `${p.authorName} — ${p.summary}`,
         dateLabel: formatDateBR(p.protocolledAt),
         href: `/transparencia/projetos?year=${p.year}&q=${encodeURIComponent(p.protocolNumber)}`,
@@ -269,7 +270,7 @@ export async function searchTransparencyPortal(params: {
         id: `proc-${pr.id}`,
         category: "LICITACAO",
         categoryLabel: "Licitação / Contratação",
-        title: `${pr.processNumber} (${pr.modality}) — ${pr.winnerName ?? "Em andamento"}`,
+        title: `${pr.processNumber} (${labelPtBr(pr.modality)}) — ${pr.winnerName ?? "Em andamento"}`,
         subtitle: pr.object,
         dateLabel: formatDateBR(pr.publishedAt),
         href: `/transparencia/licitacoes?year=${pr.year}&q=${encodeURIComponent(pr.processNumber)}`,
@@ -312,7 +313,7 @@ export async function searchTransparencyPortal(params: {
         category: "VEREADOR",
         categoryLabel: "Vereador(a)",
         title: `${c.parliamentaryName} (${c.party})`,
-        subtitle: `Legislatura ${c.legislature}${c.boardRole !== "NONE" ? ` • ${c.boardRole}` : ""}`,
+        subtitle: `Legislatura ${c.legislature}${c.boardRole !== "NONE" ? ` • ${labelPtBr(c.boardRole)}` : ""}`,
         dateLabel: formatDateBR(c.mandateStart),
         href: `/transparencia/vereadores?q=${encodeURIComponent(c.parliamentaryName)}`,
         pntpCode: "20.1",
@@ -354,7 +355,7 @@ export async function searchTransparencyPortal(params: {
         category: "PATRIMONIO",
         categoryLabel: "Patrimônio Público",
         title: `${asset.tombamentoNumber} — ${asset.name}`,
-        subtitle: `${asset.sector} • Estado: ${asset.condition} • Valor atual: ${formatCurrencyBRL(asset.currentBookValue)}`,
+        subtitle: `${asset.sector} • Estado: ${labelPtBr(asset.condition)} • Valor atual: ${formatCurrencyBRL(asset.currentBookValue)}`,
         dateLabel: formatDateBR(asset.acquisitionDate),
         href: `/transparencia/patrimonio?q=${encodeURIComponent(asset.tombamentoNumber)}`,
         pntpCode: "PATRIMONIO",
@@ -374,7 +375,7 @@ export async function searchTransparencyPortal(params: {
         category: "FROTA",
         categoryLabel: "Frota Oficial",
         title: `${v.plate} — ${v.brand} ${v.model} (${v.year})`,
-        subtitle: `${v.department} • ${v.fuelType} • Hodômetro: ${v.currentOdometerKm} km`,
+        subtitle: `${v.department} • ${labelPtBr(v.fuelType)} • Hodômetro: ${v.currentOdometerKm} km`,
         dateLabel: formatDateBR(v.updatedAt),
         href: `/transparencia/frota?q=${encodeURIComponent(v.plate)}`,
         pntpCode: "FROTA",
@@ -415,7 +416,7 @@ export async function searchTransparencyPortal(params: {
         category: "PESSOAL",
         categoryLabel: "Folha de Pessoal",
         title: `${s.employeeName} — ${s.roleTitle}`,
-        subtitle: `Vínculo: ${s.bondType} • ${s.department} • Líquido: ${formatCurrencyBRL(s.netSalary)}`,
+        subtitle: `Vínculo: ${labelPtBr(s.bondType)} • ${s.department} • Líquido: ${formatCurrencyBRL(s.netSalary)}`,
         dateLabel: `${String(s.month).padStart(2, "0")}/${s.year}`,
         href: `/transparencia/pessoal?year=${s.year}&q=${encodeURIComponent(s.employeeName)}`,
         pntpCode: "6.1",

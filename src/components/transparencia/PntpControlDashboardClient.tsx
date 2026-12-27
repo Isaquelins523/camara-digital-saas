@@ -27,6 +27,7 @@ import {
   TableRow,
 } from "@/components/ui/Table";
 import { formatDateBR, formatDateTimeBR } from "@/lib/format";
+import { labelEsicStatus, labelPtBr } from "@/lib/labels";
 import type { PntpScorecard } from "@/lib/pntp/score";
 
 interface AlertItem {
@@ -387,8 +388,8 @@ export function PntpControlDashboardClient({
               >
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant={SEVERITY_BADGE[a.severity]}>{a.severity}</Badge>
-                    <Badge variant="slate">{a.sourceType}</Badge>
+                    <Badge variant={SEVERITY_BADGE[a.severity]}>{labelPtBr(a.severity)}</Badge>
+                    <Badge variant="slate">{labelPtBr(a.sourceType)}</Badge>
                     {a.escalatedToInternalControl && (
                       <Badge variant="red">
                         <AlertTriangle className="h-3 w-3" aria-hidden="true" />
@@ -399,7 +400,7 @@ export function PntpControlDashboardClient({
                   <p className="font-bold text-ink">{a.title}</p>
                   <p className="text-xs text-ink-muted">{a.message}</p>
                   <p className="text-[11px] text-ink-muted">
-                    Destinatário: {a.recipientRole} • Gerado em {formatDateTimeBR(a.createdAt)}
+                    Destinatário: {labelPtBr(a.recipientRole)} • Gerado em {formatDateTimeBR(a.createdAt)}
                   </p>
                 </div>
 
@@ -568,7 +569,7 @@ export function PntpControlDashboardClient({
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-mono font-bold text-civic-950">{req.protocolNumber}</span>
                   <Badge variant={req.status === "ANSWERED" ? "green" : "yellow"}>
-                    {req.status}
+                    {labelEsicStatus(req.status)}
                   </Badge>
                 </div>
                 <p className="mt-1 font-semibold">{req.subject}</p>
@@ -620,11 +621,11 @@ export function PntpControlDashboardClient({
                     {m.protocolNumber}
                   </span>
                   <Badge variant={m.status === "RESPONDED" ? "green" : "yellow"}>
-                    {m.status}
+                    {labelPtBr(m.status)}
                   </Badge>
                 </div>
                 <p className="mt-1 font-semibold">
-                  [{m.type}] {m.subject}
+                  [{labelPtBr(m.type)}] {m.subject}
                 </p>
                 <p className="text-xs text-ink-muted">
                   {m.isAnonymous ? "Manifestação Anônima" : m.citizenName ?? "Cidadão"}
@@ -696,7 +697,7 @@ export function PntpControlDashboardClient({
                   </TableCell>
                   <TableCell>
                     <Badge variant={c.level === "ESSENTIAL" ? "diamond" : "slate"}>
-                      {c.level}
+                      {labelPtBr(c.level)}
                     </Badge>
                   </TableCell>
                   <TableCell>
@@ -706,7 +707,7 @@ export function PntpControlDashboardClient({
                   <TableCell className="text-xs">{formatDateBR(c.lastRealUpdatedAt)}</TableCell>
                   <TableCell className="font-bold">{c.totalScore}%</TableCell>
                   <TableCell>
-                    <Badge variant={SEVERITY_BADGE[c.alertStatus]}>{c.alertStatus}</Badge>
+                    <Badge variant={SEVERITY_BADGE[c.alertStatus]}>{labelPtBr(c.alertStatus)}</Badge>
                   </TableCell>
                 </TableRow>
               ))}

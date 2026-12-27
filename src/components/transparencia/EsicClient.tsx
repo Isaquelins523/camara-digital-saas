@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { AlertBanner } from "@/components/ui/AlertBanner";
 import { Badge } from "@/components/ui/Badge";
 import { formatDateBR } from "@/lib/format";
+import { labelEsicStatus } from "@/lib/labels";
 
 interface EsicLookupResult {
   protocolNumber: string;
@@ -220,7 +221,7 @@ export function EsicClient({
                   </span>
                   <Badge variant={lookupResult.status === "ANSWERED" ? "green" : "yellow"}>
                     <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    {lookupResult.status}
+                    {labelEsicStatus(lookupResult.status)}
                   </Badge>
                 </div>
                 <p className="font-semibold text-ink">{lookupResult.subject}</p>

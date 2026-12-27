@@ -2,6 +2,7 @@ import React from "react";
 import { notFound } from "next/navigation";
 import { getCurrentChamber } from "@/lib/tenant";
 import { formatCurrencyBRL, formatDateBR } from "@/lib/format";
+import { labelPtBr } from "@/lib/labels";
 import { parseTransparencyFilters, queryOrdemCronologica } from "@/lib/pntp/queries";
 import { TransparencyShell } from "@/components/transparencia/TransparencyShell";
 import { RealUpdateBanner } from "@/components/transparencia/RealUpdateBanner";
@@ -97,7 +98,7 @@ export default async function OrdemCronologicaPage({
                   {formatCurrencyBRL(e.pagoAmount)}
                 </TableCell>
                 <TableCell>
-                  <Badge variant={e.status === "PAGO" ? "green" : "yellow"}>{e.status}</Badge>
+                  <Badge variant={e.status === "PAGO" ? "green" : "yellow"}>{labelPtBr(e.status)}</Badge>
                 </TableCell>
               </TableRow>
             ))

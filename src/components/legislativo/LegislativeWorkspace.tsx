@@ -21,6 +21,12 @@ import {
 import type { AppUserRole } from "@/lib/rbac";
 import { hasPermission } from "@/lib/rbac";
 import { formatDateBR, formatDateTimeBR } from "@/lib/format";
+import {
+  labelCommitteeMemberRole,
+  labelPtBr,
+  labelRegimeShort,
+  labelSessionType,
+} from "@/lib/labels";
 import { AlertBanner } from "@/components/ui/AlertBanner";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -821,18 +827,18 @@ export function LegislativeWorkspace(props: LegislativeWorkspaceProps) {
                             {p.protocolNumber}
                           </button>
                           <div className="text-xs text-ink-muted">
-                            {p.type} nº {p.number}/{p.year}
+                            {labelPtBr(p.type)} nº {p.number}/{p.year}
                           </div>
                         </TableCell>
                         <TableCell>
                           <p className="line-clamp-2 text-xs font-medium text-ink">{p.summary}</p>
                           <p className="mt-1 text-[11px] text-ink-muted">
-                            Autor: {p.authorName} • Regime: {p.regime} ({p.requiredTurns} turno
+                            Autor: {p.authorName} • Regime: {labelRegimeShort(p.regime)} ({p.requiredTurns} turno
                             {p.requiredTurns > 1 ? "s" : ""})
                           </p>
                         </TableCell>
                         <TableCell>
-                          <Badge variant={STATUS_VARIANT[p.status] ?? "slate"}>{p.status}</Badge>
+                          <Badge variant={STATUS_VARIANT[p.status] ?? "slate"}>{labelPtBr(p.status)}</Badge>
                         </TableCell>
                         <TableCell>
                           <div className="flex flex-wrap gap-1.5">
@@ -894,7 +900,7 @@ export function LegislativeWorkspace(props: LegislativeWorkspaceProps) {
                       className="flex flex-wrap items-start justify-between gap-2 rounded border border-line/60 px-3 py-2"
                     >
                       <div>
-                        <span className="font-bold text-civic-900">{m.stage}</span>
+                        <span className="font-bold text-civic-900">{labelPtBr(m.stage)}</span>
                         <p className="text-ink-muted">{m.description}</p>
                       </div>
                       <span className="whitespace-nowrap text-ink-muted">
@@ -945,7 +951,7 @@ export function LegislativeWorkspace(props: LegislativeWorkspaceProps) {
                 >
                   {props.propositions.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.protocolNumber} — {p.type} nº {p.number}/{p.year} ({p.status}) —{" "}
+                      {p.protocolNumber} — {labelPtBr(p.type)} nº {p.number}/{p.year} ({labelPtBr(p.status)}) —{" "}
                       {p.summary.slice(0, 80)}
                     </option>
                   ))}
@@ -1042,7 +1048,7 @@ export function LegislativeWorkspace(props: LegislativeWorkspaceProps) {
                               {m.councilor.parliamentaryName}
                             </span>{" "}
                             <span className="text-ink-muted">
-                              ({m.councilor.party} • {m.role})
+                              ({m.councilor.party} • {labelCommitteeMemberRole(m.role)})
                             </span>
                             <div className="text-[11px] text-ink-muted">
                               Faltas: {m.consecutiveAbsences} consec. / {m.intercalatedAbsences}{" "}
@@ -1140,7 +1146,7 @@ export function LegislativeWorkspace(props: LegislativeWorkspaceProps) {
                 >
                   {props.councilors.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.parliamentaryName} ({c.boardRole})
+                      {c.parliamentaryName} ({labelPtBr(c.boardRole)})
                     </option>
                   ))}
                 </select>
@@ -1213,7 +1219,7 @@ export function LegislativeWorkspace(props: LegislativeWorkspaceProps) {
                                 : "orange"
                             }
                           >
-                            {review.status}
+                            {labelPtBr(review.status)}
                           </Badge>
                           {review.opinionResult && (
                             <Badge
@@ -1223,7 +1229,7 @@ export function LegislativeWorkspace(props: LegislativeWorkspaceProps) {
                                   : "diamond"
                               }
                             >
-                              {review.opinionResult}
+                              {labelPtBr(review.opinionResult)}
                             </Badge>
                           )}
                         </div>
@@ -1254,7 +1260,7 @@ export function LegislativeWorkspace(props: LegislativeWorkspaceProps) {
                         {review.memberVotes.map((mv) => (
                           <div key={mv.id} className="text-ink-muted">
                             <strong className="text-ink">{mv.councilor.parliamentaryName}</strong>:{" "}
-                            <span className="font-semibold">{mv.vote}</span> — &ldquo;
+                            <span className="font-semibold">{labelPtBr(mv.vote)}</span> — &ldquo;
                             {mv.justification}&rdquo;
                           </div>
                         ))}
@@ -1505,7 +1511,7 @@ export function LegislativeWorkspace(props: LegislativeWorkspaceProps) {
                     <TableRow key={am.id}>
                       <TableCell>
                         <p className="font-bold text-ink">
-                          Emenda nº {am.number} ({am.type})
+                          Emenda nº {am.number} ({labelPtBr(am.type)})
                         </p>
                         <p className="text-xs text-ink-muted">{am.summary}</p>
                         <p className="text-[11px] text-ink-muted">
@@ -1517,7 +1523,7 @@ export function LegislativeWorkspace(props: LegislativeWorkspaceProps) {
                       </TableCell>
                       <TableCell>
                         <Badge variant={am.status === "APPROVED" ? "green" : "orange"}>
-                          {am.status}
+                          {labelPtBr(am.status)}
                         </Badge>
                       </TableCell>
                       <TableCell>
@@ -1660,7 +1666,7 @@ export function LegislativeWorkspace(props: LegislativeWorkspaceProps) {
                     >
                       {props.sessions.map((s) => (
                         <option key={s.id} value={s.id}>
-                          {s.number}ª {s.type}/{s.year} ({s.status}) — {formatDateBR(s.scheduledAt)}
+                          {s.number}ª {labelSessionType(s.type)}/{s.year} ({labelPtBr(s.status)}) — {formatDateBR(s.scheduledAt)}
                         </option>
                       ))}
                     </select>
@@ -1680,7 +1686,7 @@ export function LegislativeWorkspace(props: LegislativeWorkspaceProps) {
                     >
                       {props.propositions.map((p) => (
                         <option key={p.id} value={p.id}>
-                          {p.protocolNumber} — {p.type} ({p.status})
+                          {p.protocolNumber} — {labelPtBr(p.type)} ({labelPtBr(p.status)})
                         </option>
                       ))}
                     </select>
@@ -1723,7 +1729,7 @@ export function LegislativeWorkspace(props: LegislativeWorkspaceProps) {
                         .filter((a) => a.proposition.id === agendaPropId)
                         .map((a) => (
                           <option key={a.id} value={a.id}>
-                            Emenda nº {a.number} ({a.type})
+                            Emenda nº {a.number} ({labelPtBr(a.type)})
                           </option>
                         ))}
                     </select>
@@ -1841,7 +1847,7 @@ export function LegislativeWorkspace(props: LegislativeWorkspaceProps) {
                         {s.agendaDeliveredAt ? formatDateTimeBR(s.agendaDeliveredAt) : "Pendente"}
                       </p>
                     </div>
-                    <Badge variant={s.status === "CLOSED" ? "slate" : "green"}>{s.status}</Badge>
+                    <Badge variant={s.status === "CLOSED" ? "slate" : "green"}>{labelPtBr(s.status)}</Badge>
                   </div>
                   {s.agendaItems.length === 0 ? (
                     <p className="text-xs text-ink-muted">Sem itens incluídos na Ordem do Dia.</p>
@@ -1854,13 +1860,13 @@ export function LegislativeWorkspace(props: LegislativeWorkspaceProps) {
                         >
                           <span>
                             <strong>#{item.orderIndex}</strong> ({item.turnNumber}º turno •{" "}
-                            {item.quorumType}) — {item.proposition.protocolNumber}
+                            {labelPtBr(item.quorumType)}) — {item.proposition.protocolNumber}
                             {item.amendment
                               ? ` [Emenda nº ${item.amendment.number}]`
                               : ""}{" "}
                             — {item.proposition.summary}
                           </span>
-                          <Badge variant="navy">{item.result ?? item.votingStatus}</Badge>
+                          <Badge variant="navy">{labelPtBr(item.result ?? item.votingStatus)}</Badge>
                         </li>
                       ))}
                     </ul>
@@ -1901,7 +1907,7 @@ export function LegislativeWorkspace(props: LegislativeWorkspaceProps) {
                 >
                   {props.sessions.map((s) => (
                     <option key={s.id} value={s.id}>
-                      {s.number}ª {s.type}/{s.year} — {s.title}
+                      {s.number}ª {labelSessionType(s.type)}/{s.year} — {s.title}
                     </option>
                   ))}
                 </select>
@@ -1951,7 +1957,7 @@ export function LegislativeWorkspace(props: LegislativeWorkspaceProps) {
                     </div>
                     <div className="flex items-center gap-2">
                       <Badge variant={m.status === "FINALIZED_PUBLISHED" ? "green" : "yellow"}>
-                        {m.status}
+                        {labelPtBr(m.status)}
                       </Badge>
                       <a
                         href={`/api/legislativo/minutes/${m.id}/export?format=pdf`}
@@ -2030,7 +2036,7 @@ export function LegislativeWorkspace(props: LegislativeWorkspaceProps) {
                 >
                   {props.propositions.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.protocolNumber} — {p.type} nº {p.number}/{p.year} ({p.status})
+                      {p.protocolNumber} — {labelPtBr(p.type)} nº {p.number}/{p.year} ({labelPtBr(p.status)})
                     </option>
                   ))}
                 </select>

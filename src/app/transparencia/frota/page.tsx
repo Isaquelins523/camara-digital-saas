@@ -2,6 +2,7 @@ import React from "react";
 import { notFound } from "next/navigation";
 import { getCurrentChamber } from "@/lib/tenant";
 import { formatCurrencyBRL, formatDateBR } from "@/lib/format";
+import { labelPtBr, labelVehicleStatus } from "@/lib/labels";
 import { parseTransparencyFilters, queryFrotaPublica } from "@/lib/pntp/queries";
 import { TransparencyShell } from "@/components/transparencia/TransparencyShell";
 import { RealUpdateBanner } from "@/components/transparencia/RealUpdateBanner";
@@ -91,10 +92,10 @@ export default async function FrotaPublicaPage({
                   {v.brand} {v.model} ({v.year})
                 </TableCell>
                 <TableCell>{v.department}</TableCell>
-                <TableCell>{v.fuelType}</TableCell>
+                <TableCell>{labelPtBr(v.fuelType)}</TableCell>
                 <TableCell className="font-mono">{v.currentOdometerKm} km</TableCell>
                 <TableCell>
-                  <Badge variant={v.status === "ACTIVE" ? "green" : "yellow"}>{v.status}</Badge>
+                  <Badge variant={v.status === "ACTIVE" ? "green" : "yellow"}>{labelVehicleStatus(v.status)}</Badge>
                 </TableCell>
               </TableRow>
             ))}
@@ -133,7 +134,7 @@ export default async function FrotaPublicaPage({
                   <TableCell>
                     <strong className="font-mono">{m.plate}</strong> — {m.vehicleLabel}
                   </TableCell>
-                  <TableCell>{m.fuelType}</TableCell>
+                  <TableCell>{labelPtBr(m.fuelType)}</TableCell>
                   <TableCell>{m.refuelsCount}</TableCell>
                   <TableCell className="font-semibold">{m.litersTotal.toFixed(2)} L</TableCell>
                   <TableCell className="font-bold text-legislative-800">

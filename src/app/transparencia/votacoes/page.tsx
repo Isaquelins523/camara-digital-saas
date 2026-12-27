@@ -2,6 +2,7 @@ import React from "react";
 import { notFound } from "next/navigation";
 import { getCurrentChamber } from "@/lib/tenant";
 import { formatDateBR } from "@/lib/format";
+import { labelPtBr } from "@/lib/labels";
 import { parseTransparencyFilters, queryVotacoes } from "@/lib/pntp/queries";
 import { TransparencyShell } from "@/components/transparencia/TransparencyShell";
 import { RealUpdateBanner } from "@/components/transparencia/RealUpdateBanner";
@@ -104,13 +105,13 @@ export default async function VotacoesPage({
                       v.vote === "YES" ? "green" : v.vote === "NO" ? "red" : "yellow"
                     }
                   >
-                    {v.vote}
+                    {labelPtBr(v.vote)}
                     {v.isPresidentCastingVote ? " (Minerva)" : ""}
                   </Badge>
                 </TableCell>
                 <TableCell>
                   <Badge variant={v.agendaItem.result === "APPROVED" ? "green" : "slate"}>
-                    {v.agendaItem.result ?? "—"}
+                    {labelPtBr(v.agendaItem.result)}
                   </Badge>
                 </TableCell>
               </TableRow>

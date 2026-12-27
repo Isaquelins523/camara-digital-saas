@@ -16,6 +16,7 @@ import { getCurrentChamber } from "@/lib/tenant";
 import { Badge } from "@/components/ui/Badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
 import { formatDateBR, formatSessionDayOfWeek } from "@/lib/format";
+import { labelPtBr } from "@/lib/labels";
 
 export const dynamic = "force-dynamic";
 
@@ -254,12 +255,12 @@ export default async function HomePage() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <Badge variant="navy">
-                        {p.type.replace("_", " ")} nº {String(p.number).padStart(3, "0")}/{p.year}
+                        {labelPtBr(p.type)} nº {String(p.number).padStart(3, "0")}/{p.year}
                       </Badge>
                       <span className="text-xs font-mono text-ink-muted">{p.protocolNumber}</span>
                     </div>
                     <Badge variant={p.status === "SANCTIONED" ? "green" : "yellow"}>
-                      {p.status}
+                      {labelPtBr(p.status)}
                     </Badge>
                   </div>
                   <p className="mt-2 text-sm text-ink">{p.summary}</p>

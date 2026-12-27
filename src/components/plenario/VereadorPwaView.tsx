@@ -3,9 +3,11 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
   AlertTriangle,
+  Camera,
   CheckCircle2,
   ClipboardList,
   Gavel,
+  Keyboard,
   MapPin,
   QrCode,
   Radio,
@@ -19,7 +21,9 @@ import { AlertBanner } from "@/components/ui/AlertBanner";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
+import { QrCameraScanner } from "@/components/pwa/QrCameraScanner";
 import { formatDateBR, formatDateTimeBR } from "@/lib/format";
+import { labelCommitteeMemberRole, labelPtBr } from "@/lib/labels";
 import {
   ATTENDANCE_STATUS_LABELS,
   QUORUM_TYPE_LABELS,
@@ -48,11 +52,13 @@ export function VereadorPwaView({
     message: string;
   } | null>(null);
 
-  // Check-in 3 camadas
+  // Check-in 3 camadas (Câmera QR + GPS automático + fallback manual)
   const [latitude, setLatitude] = useState<string>("");
   const [longitude, setLongitude] = useState<string>("");
   const [qrToken, setQrToken] = useState<string>("");
   const [gpsStatus, setGpsStatus] = useState<string>("Aguardando captura GPS");
+  const [cameraOpen, setCameraOpen] = useState<boolean>(false);
+  const [showManualQr, setShowManualQr] = useState<boolean>(false);
 
   // Votação em 2 toques + retificação Art. 175
   const [pendingChoice, setPendingChoice] = useState<"YES" | "NO" | "ABSTAIN" | null>(null);
@@ -84,23 +90,121 @@ export function VereadorPwaView({
     },
   });
 
+  const captureGpsAsync = useCallback((): Promise<{ lat: number; lon: number } | null> => {
+    return new Promise((resolve) => {
+      if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
+        setGpsStatus("Geolocalização não suportada neste navegador.");
+        resolve(null);
+        return;
+      }
+      setGpsStatus("Obtendo coordenadas GPS...");
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const latStr = pos.coords.latitude.toFixed(6);
+          const lonStr = pos.coords.longitude.toFixed(6);
+          setLatitude(latStr);
+          setLongitude(lonStr);
+          setGpsStatus(`GPS capturado (precisão ~${Math.round(pos.coords.accuracy)}m)`);
+          resolve({ lat: Number(latStr), lon: Number(lonStr) });
+        },
+        (err) => {
+          setGpsStatus(`Erro GPS: ${err.message}`);
+          resolve(null);
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 15000 }
+      );
+    });
+  }, []);
+
   const handleCaptureGps = () => {
-    if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
-      setGpsStatus("Geolocalização não suportada neste navegador.");
-      return;
+    void captureGpsAsync();
+  };
+
+  const submitCheckinWithPayload = useCallback(
+    async (params: { lat: number; lon: number; token: string }) => {
+      if (!snapshot.session) return;
+      setBusy(true);
+      setFeedback(null);
+      try {
+        const res = await fetch("/api/plenario/vereador/checkin", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sessionId: snapshot.session.id,
+            latitude: params.lat,
+            longitude: params.lon,
+            qrToken: params.token.trim(),
+          }),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setFeedback({
+            variant: "danger",
+            title: "Check-in antifraude recusado",
+            message: (json as { error?: string }).error ?? "Verifique GPS, Wi-Fi e código QR.",
+          });
+        } else {
+          setFeedback({
+            variant: "success",
+            title: "Presença confirmada!",
+            message: `Check-in validado nas 3 camadas (distância ${
+              (json as { distanceMeters?: number }).distanceMeters ?? 0
+            }m).`,
+          });
+          setQrToken("");
+          setCameraOpen(false);
+          setShowManualQr(false);
+          await refreshState();
+        }
+      } catch {
+        setFeedback({
+          variant: "danger",
+          title: "Erro de conexão",
+          message: "Não foi possível enviar o check-in. Verifique o Wi-Fi do Plenário.",
+        });
+      } finally {
+        setBusy(false);
+      }
+    },
+    [refreshState, snapshot.session]
+  );
+
+  const handleOpenQrCamera = () => {
+    setFeedback(null);
+    setCameraOpen(true);
+    if (!latitude || !longitude) {
+      void captureGpsAsync();
     }
-    setGpsStatus("Obtendo coordenadas GPS...");
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setLatitude(pos.coords.latitude.toFixed(6));
-        setLongitude(pos.coords.longitude.toFixed(6));
-        setGpsStatus(`GPS capturado (precisão ~${Math.round(pos.coords.accuracy)}m)`);
-      },
-      (err) => {
-        setGpsStatus(`Erro GPS: ${err.message}`);
-      },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 15000 }
-    );
+  };
+
+  const handleQrScanned = async (rawValue: string) => {
+    const cleaned = rawValue.trim();
+    setQrToken(cleaned);
+    setCameraOpen(false);
+
+    let latNum = Number(latitude);
+    let lonNum = Number(longitude);
+    if (!latitude || !longitude || !Number.isFinite(latNum) || !Number.isFinite(lonNum)) {
+      setFeedback({
+        variant: "info",
+        title: "QR Code lido! Validando GPS...",
+        message: "Código capturado pela câmera. Concluindo validação de localização...",
+      });
+      const coords = await captureGpsAsync();
+      if (!coords) {
+        setFeedback({
+          variant: "warning",
+          title: "QR Code lido, mas falta o GPS",
+          message:
+            "Libere a permissão de localização (GPS) no celular e toque em Confirmar Presença.",
+        });
+        return;
+      }
+      latNum = coords.lat;
+      lonNum = coords.lon;
+    }
+
+    await submitCheckinWithPayload({ lat: latNum, lon: lonNum, token: cleaned });
   };
 
   const handleSubmitCheckin = async (e: React.FormEvent) => {
@@ -108,7 +212,7 @@ export function VereadorPwaView({
     if (!snapshot.session) return;
     const latNum = Number(latitude);
     const lonNum = Number(longitude);
-    if (!Number.isFinite(latNum) || !Number.isFinite(lonNum)) {
+    if (!latitude || !longitude || !Number.isFinite(latNum) || !Number.isFinite(lonNum)) {
       setFeedback({
         variant: "warning",
         title: "Coordenadas obrigatórias",
@@ -116,47 +220,16 @@ export function VereadorPwaView({
       });
       return;
     }
-
-    setBusy(true);
-    setFeedback(null);
-    try {
-      const res = await fetch("/api/plenario/vereador/checkin", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          sessionId: snapshot.session.id,
-          latitude: latNum,
-          longitude: lonNum,
-          qrToken: qrToken.trim(),
-        }),
-      });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setFeedback({
-          variant: "danger",
-          title: "Check-in antifraude recusado",
-          message: (json as { error?: string }).error ?? "Verifique GPS, Wi-Fi e código QR.",
-        });
-      } else {
-        setFeedback({
-          variant: "success",
-          title: "Presença confirmada!",
-          message: `Check-in validado nas 3 camadas (distância ${
-            (json as { distanceMeters?: number }).distanceMeters ?? 0
-          }m).`,
-        });
-        setQrToken("");
-        await refreshState();
-      }
-    } catch {
+    if (!qrToken.trim()) {
       setFeedback({
-        variant: "danger",
-        title: "Erro de conexão",
-        message: "Não foi possível enviar o check-in. Verifique o Wi-Fi do Plenário.",
+        variant: "warning",
+        title: "QR Code obrigatório",
+        message: "Leia o QR Code exibido na TV com a câmera do celular.",
       });
-    } finally {
-      setBusy(false);
+      return;
     }
+
+    await submitCheckinWithPayload({ lat: latNum, lon: lonNum, token: qrToken });
   };
 
   const handleConfirmVote = async () => {
@@ -389,7 +462,7 @@ export function VereadorPwaView({
                   </p>
                   {activeItem.amendment && (
                     <p className="mt-1 text-xs font-semibold text-amber-800">
-                      Emenda nº {activeItem.amendment.number} ({activeItem.amendment.type}):{" "}
+                      Emenda nº {activeItem.amendment.number} ({labelPtBr(activeItem.amendment.type)}):{" "}
                       {activeItem.amendment.summary}
                     </p>
                   )}
@@ -576,55 +649,106 @@ export function VereadorPwaView({
               </AlertBanner>
             ) : (
               <form onSubmit={handleSubmitCheckin} className="space-y-4">
+                <div className="rounded-xl border border-line bg-surface-muted/60 p-3 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold uppercase text-ink">
+                      1. Leitura do QR Code na TV (Câmera)
+                    </span>
+                    <Badge variant={qrToken ? "green" : "slate"}>
+                      {qrToken ? "QR Lido" : "Aguardando"}
+                    </Badge>
+                  </div>
+
+                  {cameraOpen ? (
+                    <QrCameraScanner
+                      onScan={(code) => void handleQrScanned(code)}
+                      onClose={() => setCameraOpen(false)}
+                    />
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="touch"
+                      className="w-full"
+                      disabled={busy}
+                      onClick={handleOpenQrCamera}
+                    >
+                      <Camera className="h-5 w-5" aria-hidden="true" />
+                      {qrToken ? "Ler Novo QR Code na TV" : "Ler QR Code na TV com a Câmera"}
+                    </Button>
+                  )}
+
+                  {qrToken && (
+                    <p className="text-xs font-semibold text-emerald-800">
+                      ✓ QR Code capturado automaticamente pela câmera.
+                    </p>
+                  )}
+
+                  <div className="pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setShowManualQr((v) => !v)}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-civic-800 underline underline-offset-2 hover:text-civic-950"
+                    >
+                      <Keyboard className="h-3.5 w-3.5" aria-hidden="true" />
+                      {showManualQr
+                        ? "Ocultar digitação manual"
+                        : "Problemas com a câmera? Digitar código manualmente"}
+                    </button>
+                  </div>
+
+                  {showManualQr && (
+                    <div className="space-y-1.5 pt-1">
+                      <label htmlFor="qr-token-input" className="block text-xs font-bold text-ink">
+                        Código manual exibido na TV
+                      </label>
+                      <input
+                        id="qr-token-input"
+                        type="text"
+                        value={qrToken}
+                        onChange={(e) => setQrToken(e.target.value)}
+                        placeholder="Digite o código exibido na TV"
+                        className="min-h-[48px] w-full rounded-lg border border-line bg-surface-elevated px-3.5 py-2 font-mono text-base uppercase text-ink"
+                      />
+                    </div>
+                  )}
+                </div>
+
                 <div className="rounded-xl border border-line bg-surface-muted/60 p-3 space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-bold uppercase text-ink">
-                      Camada 1 — Localização GPS
+                      2. Localização GPS e Wi-Fi do Plenário
                     </span>
                     <Badge variant={latitude && longitude ? "green" : "slate"}>
-                      {latitude && longitude ? "Pronto" : "Pendente"}
+                      {latitude && longitude ? "GPS Pronto" : "Automático"}
                     </Badge>
                   </div>
-                  <p className="text-xs text-ink-muted">{gpsStatus}</p>
+                  <p className="text-xs text-ink-muted">
+                    {gpsStatus}. A rede Wi-Fi do Plenário é validada automaticamente pelo servidor.
+                  </p>
                   <Button
                     type="button"
                     variant="outline"
-                    size="touch"
+                    size="sm"
                     className="w-full"
                     onClick={handleCaptureGps}
                   >
-                    <MapPin className="h-5 w-5" aria-hidden="true" />
-                    Capturar Localização GPS
+                    <MapPin className="h-4 w-4" aria-hidden="true" />
+                    Atualizar Localização GPS
                   </Button>
                 </div>
 
-                <div className="rounded-xl border border-line bg-surface-muted/60 p-3 space-y-2">
-                  <label htmlFor="qr-token-input" className="block text-xs font-bold uppercase text-ink">
-                    Camada 3 — Código do Painel TV (QR ou Alfanumérico)
-                  </label>
-                  <input
-                    id="qr-token-input"
-                    type="text"
-                    required
-                    value={qrToken}
-                    onChange={(e) => setQrToken(e.target.value)}
-                    placeholder="Digite o código de 12 caracteres exibido na TV"
-                    className="min-h-[52px] w-full rounded-lg border border-line bg-surface-elevated px-3.5 py-2 font-mono text-base uppercase text-ink"
-                  />
-                  <p className="text-xs text-ink-muted">
-                    Camada 2 (Wi-Fi do Plenário) é validada automaticamente pelo servidor.
-                  </p>
-                </div>
-
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="touch"
-                  className="w-full"
-                  disabled={busy}
-                >
-                  {busy ? "Validando 3 camadas..." : "Confirmar Presença no Plenário"}
-                </Button>
+                {(showManualQr || qrToken) && (
+                  <Button
+                    type="submit"
+                    variant="success"
+                    size="touch"
+                    className="w-full"
+                    disabled={busy}
+                  >
+                    {busy ? "Validando 3 camadas..." : "Confirmar Presença no Plenário"}
+                  </Button>
+                )}
               </form>
             )}
           </CardContent>
@@ -706,7 +830,7 @@ export function VereadorPwaView({
                                 className="rounded-lg bg-surface-muted p-2.5"
                               >
                                 <p className="font-bold text-ink">
-                                  {rev.committeeCode} — {rev.opinionResult ?? rev.status}
+                                  {rev.committeeCode} — {labelPtBr(rev.opinionResult ?? rev.status)}
                                   {rev.rapporteurName ? ` (Rel. ${rev.rapporteurName})` : ""}
                                 </p>
                                 {rev.opinionText && (
@@ -726,7 +850,7 @@ export function VereadorPwaView({
                                 className="rounded-lg border border-amber-200 bg-amber-50 p-2.5"
                               >
                                 <p className="font-bold text-amber-950">
-                                  Emenda nº {am.number} ({am.type}) — {am.authorName}
+                                  Emenda nº {am.number} ({labelPtBr(am.type)}) — {am.authorName}
                                 </p>
                                 <p className="mt-1 text-amber-900">{am.summary}</p>
                               </div>
@@ -772,7 +896,7 @@ export function VereadorPwaView({
                         {com.committeeCode} — {com.committeeName}
                       </p>
                       <p className="text-xs text-ink-muted">
-                        Função: <strong>{com.memberRole}</strong> • Faltas consecutivas:{" "}
+                        Função: <strong>{labelCommitteeMemberRole(com.memberRole)}</strong> • Faltas consecutivas:{" "}
                         {com.consecutiveAbsences}/{com.absenceAlertThresholdConsecutive} •
                         Intercaladas: {com.intercalatedAbsences}/
                         {com.absenceAlertThresholdIntercalated}

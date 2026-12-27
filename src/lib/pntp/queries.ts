@@ -13,6 +13,14 @@ import type {
 } from "@prisma/client";
 import { assertChamberId, prisma } from "@/lib/prisma";
 import { formatCurrencyBRL, formatDateBR, formatDateTimeBR } from "@/lib/format";
+import {
+  labelCommitteeMemberRole,
+  labelContractStatus,
+  labelProcurementStatus,
+  labelPtBr,
+  labelRegimeShort,
+  labelSessionType,
+} from "@/lib/labels";
 import type { ExportColumn } from "@/lib/export";
 import { matchesTransparencySearch } from "./search";
 
@@ -1111,11 +1119,11 @@ export async function buildExportPayload(
           documento: e.creditorDocumentMasked,
           classificacao: `${e.budgetFunction} / ${e.budgetSubfunction} / ${e.expenseElement}`,
           licitacao: e.procurement
-            ? `${e.procurement.processNumber} (${e.procurement.modality})`
+            ? `${e.procurement.processNumber} (${labelPtBr(e.procurement.modality)})`
             : "Sem vínculo",
           empenhado: Number(e.empenhadoAmount.toString()),
           pago: Number(e.pagoAmount.toString()),
-          status: e.status,
+          status: labelPtBr(e.status),
         })),
       };
     }
@@ -1136,7 +1144,7 @@ export async function buildExportPayload(
           { key: "publicacao", header: "Publicação", width: 14 },
         ],
         rows: res.rows.map((r) => ({
-          tipo: r.type,
+          tipo: labelPtBr(r.type),
           ano: r.year,
           periodo: r.periodLabel,
           titulo: r.title,
@@ -1197,7 +1205,7 @@ export async function buildExportPayload(
           servidor: p.employeeName,
           cpf: p.cpfMasked,
           cargo: p.roleTitle,
-          vinculo: p.bondType,
+          vinculo: labelPtBr(p.bondType),
           bruto: Number(p.grossSalary.toString()),
           descontos: Number(p.deductions.toString()),
           liquido: Number(p.netSalary.toString()),
@@ -1222,12 +1230,12 @@ export async function buildExportPayload(
         ],
         rows: res.rows.map((p) => ({
           processo: p.processNumber,
-          modalidade: p.modality,
+          modalidade: labelPtBr(p.modality),
           objeto: p.object,
           vencedor: p.winnerName ?? "Em andamento",
           estimado: Number(p.estimatedValue.toString()),
           homologado: p.awardedValue ? Number(p.awardedValue.toString()) : "",
-          status: p.status,
+          status: labelProcurementStatus(p.status),
         })),
       };
     }
@@ -1277,7 +1285,7 @@ export async function buildExportPayload(
           cargoFiscal: c.fiscalRole,
           portaria: c.fiscalAppointmentAct,
           valor: Number(c.totalValue.toString()),
-          status: c.status,
+          status: labelContractStatus(c.status),
         })),
       };
     }
@@ -1304,7 +1312,7 @@ export async function buildExportPayload(
           liquidacao: formatDateBR(e.liquidationDate),
           pagamento: formatDateBR(e.paymentDate),
           valorPago: Number(e.pagoAmount.toString()),
-          status: e.status,
+          status: labelPtBr(e.status),
         })),
       };
     }
@@ -1325,11 +1333,12 @@ export async function buildExportPayload(
         rows: res.rows.map((c) => ({
           nome: c.parliamentaryName,
           partido: c.party,
-          mesa: c.boardRole,
+          mesa: labelPtBr(c.boardRole),
           legislatura: c.legislature,
           comissoes:
-            c.committeeMemberships.map((m) => `${m.committee.code} (${m.role})`).join(", ") ||
-            "Nenhuma",
+            c.committeeMemberships
+              .map((m) => `${m.committee.code} (${labelCommitteeMemberRole(m.role)})`)
+              .join(", ") || "Nenhuma",
         })),
       };
     }
@@ -1348,7 +1357,7 @@ export async function buildExportPayload(
           { key: "publicacao", header: "Publicação", width: 14 },
         ],
         rows: res.rows.map((a) => ({
-          tipo: a.type,
+          tipo: labelPtBr(a.type),
           numero: `${a.number}/${a.year}`,
           titulo: a.title,
           ementa: a.summary,
@@ -1373,11 +1382,11 @@ export async function buildExportPayload(
         ],
         rows: res.rows.map((p) => ({
           protocolo: p.protocolNumber,
-          identificacao: `${p.type} nº ${String(p.number).padStart(3, "0")}/${p.year}`,
+          identificacao: `${labelPtBr(p.type)} nº ${String(p.number).padStart(3, "0")}/${p.year}`,
           autor: p.authorName,
           ementa: p.summary,
-          regime: p.regime,
-          situacao: p.status,
+          regime: labelRegimeShort(p.regime),
+          situacao: labelPtBr(p.status),
         })),
       };
     }
@@ -1402,7 +1411,7 @@ export async function buildExportPayload(
           ordem: item.orderIndex,
           materia: item.proposition.protocolNumber,
           ementa: item.proposition.summary,
-          resultado: item.result ?? item.votingStatus,
+          resultado: labelPtBr(item.result ?? item.votingStatus),
         })),
       };
     }
@@ -1425,8 +1434,8 @@ export async function buildExportPayload(
           comissao: `${r.committee.code} — ${r.committee.name}`,
           materia: r.proposition.protocolNumber,
           relator: r.rapporteur?.parliamentaryName ?? "Não designado",
-          status: r.status,
-          parecer: r.opinionResult ?? "Em análise",
+          status: labelPtBr(r.status),
+          parecer: r.opinionResult ? labelPtBr(r.opinionResult) : "Em análise",
           prazo: formatDateBR(r.deadlineAt),
         })),
       };
@@ -1478,8 +1487,8 @@ export async function buildExportPayload(
           materia: v.agendaItem.proposition.protocolNumber,
           vereador: v.councilor.parliamentaryName,
           partido: v.councilor.party,
-          voto: v.vote,
-          resultado: v.agendaItem.result ?? "—",
+          voto: labelPtBr(v.vote),
+          resultado: labelPtBr(v.agendaItem.result),
         })),
       };
     }
@@ -1508,7 +1517,7 @@ export async function buildExportPayload(
           ...res.propositions.map((p) => ({
             registro: p.protocolNumber,
             ano: p.year,
-            titulo: `${p.type} (${p.status})`,
+            titulo: `${labelPtBr(p.type)} (${labelPtBr(p.status)})`,
             resumo: p.summary,
             data: formatDateBR(p.protocolledAt),
           })),
@@ -1531,9 +1540,9 @@ export async function buildExportPayload(
         ],
         rows: res.rows.map((s) => ({
           sessao: s.title,
-          tipo: s.type,
+          tipo: labelSessionType(s.type),
           data: formatDateBR(s.scheduledAt),
-          status: s.status,
+          status: labelPtBr(s.status),
           link: s.youtubeStreamUrl ?? "Sem transmissão vinculada",
         })),
       };
@@ -1605,10 +1614,10 @@ export async function buildExportPayload(
         rows: res.rows.map((a) => ({
           tombamento: a.tombamentoNumber,
           bem: a.name,
-          categoria: a.category,
+          categoria: labelPtBr(a.category),
           setor: a.sector,
           responsavel: a.responsibleName,
-          estado: a.condition,
+          estado: labelPtBr(a.condition),
           valorAtual: Number(a.currentBookValue.toString()),
         })),
       };
@@ -1633,7 +1642,7 @@ export async function buildExportPayload(
           competencia: `${String(m.month).padStart(2, "0")}/${m.year}`,
           placa: m.plate,
           veiculo: m.vehicleLabel,
-          combustivel: m.fuelType,
+          combustivel: labelPtBr(m.fuelType),
           abastecimentos: m.refuelsCount,
           litros: Number(m.litersTotal.toFixed(2)),
           valorTotal: Number(m.valueTotal.toFixed(2)),

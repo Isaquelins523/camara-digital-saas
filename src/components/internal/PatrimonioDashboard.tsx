@@ -37,6 +37,7 @@ import {
   type InventoryScanStatus,
 } from "@/lib/internal/assets";
 import { QrSvgPreview } from "./QrSvgPreview";
+import { QrCameraScanner } from "@/components/pwa/QrCameraScanner";
 
 export interface SerializedAsset {
   id: string;
@@ -205,6 +206,7 @@ export function PatrimonioDashboard({
     observedCondition: "BOM" as AssetCondition,
     notes: "",
   });
+  const [cameraScanOpen, setCameraScanOpen] = useState(false);
 
   const filteredAssets = useMemo(() => {
     const norm = searchQuery ? normalizeSearchText(searchQuery) : "";
@@ -1160,15 +1162,40 @@ export function PatrimonioDashboard({
                     </select>
                   </div>
 
-                  <Input
-                    label="Token QR ou Tombamento *"
-                    placeholder="QR-ANGICAL-PI-CMAP-0042 ou CMAP-0042"
-                    value={scanForm.qrOrTag}
-                    onChange={(e) =>
-                      setScanForm((p) => ({ ...p, qrOrTag: e.target.value }))
-                    }
-                    required
-                  />
+                  <div className="space-y-1.5">
+                    <Input
+                      label="Token QR ou Tombamento *"
+                      placeholder="QR-ANGICAL-PI-CMAP-0042 ou CMAP-0042"
+                      value={scanForm.qrOrTag}
+                      onChange={(e) =>
+                        setScanForm((p) => ({ ...p, qrOrTag: e.target.value }))
+                      }
+                      required
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setCameraScanOpen(true)}
+                    >
+                      <QrCode className="h-4 w-4" aria-hidden="true" />
+                      Ler Etiqueta QR com a Câmera
+                    </Button>
+                  </div>
+
+                  {cameraScanOpen && (
+                    <div className="sm:col-span-2">
+                      <QrCameraScanner
+                        title="Ler Etiqueta Patrimonial (QR Code)"
+                        helperText="Aponte a câmera traseira para a etiqueta QR colada no bem."
+                        onScan={(code) => {
+                          setCameraScanOpen(false);
+                          setScanForm((p) => ({ ...p, qrOrTag: code }));
+                        }}
+                        onClose={() => setCameraScanOpen(false)}
+                      />
+                    </div>
+                  )}
 
                   <div className="space-y-1.5">
                     <label htmlFor="scan-status" className="block text-sm font-semibold text-ink">
@@ -1185,9 +1212,9 @@ export function PatrimonioDashboard({
                         }))
                       }
                     >
-                      <option value="FOUND">Localizado (FOUND)</option>
-                      <option value="DIVERGENT">Divergente (DIVERGENT)</option>
-                      <option value="NOT_FOUND">Não Localizado (NOT_FOUND)</option>
+                      <option value="FOUND">Localizado</option>
+                      <option value="DIVERGENT">Divergente</option>
+                      <option value="NOT_FOUND">Não Localizado</option>
                     </select>
                   </div>
 

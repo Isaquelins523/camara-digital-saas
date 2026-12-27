@@ -2,6 +2,7 @@ import React from "react";
 import { notFound } from "next/navigation";
 import { getCurrentChamber } from "@/lib/tenant";
 import { formatDateBR } from "@/lib/format";
+import { labelPtBr, labelRegimeShort } from "@/lib/labels";
 import { parseTransparencyFilters, queryProjetos } from "@/lib/pntp/queries";
 import { TransparencyShell } from "@/components/transparencia/TransparencyShell";
 import { RealUpdateBanner } from "@/components/transparencia/RealUpdateBanner";
@@ -92,7 +93,7 @@ export default async function ProjetosPage({
                 <TableCell>
                   <p className="font-mono font-bold text-civic-950">{p.protocolNumber}</p>
                   <p className="text-xs font-semibold text-civic-800">
-                    {p.type} nº {String(p.number).padStart(3, "0")}/{p.year}
+                    {labelPtBr(p.type)} nº {String(p.number).padStart(3, "0")}/{p.year}
                   </p>
                   <p className="text-xs text-ink-muted">{formatDateBR(p.protocolledAt)}</p>
                 </TableCell>
@@ -103,14 +104,14 @@ export default async function ProjetosPage({
                     <div className="mt-1.5 flex flex-wrap gap-1">
                       {p.committeeReviews.map((rev) => (
                         <Badge key={rev.id} variant="slate" className="text-[11px]">
-                          {rev.committee.code}: {rev.opinionResult ?? rev.status}
+                          {rev.committee.code}: {labelPtBr(rev.opinionResult ?? rev.status)}
                         </Badge>
                       ))}
                     </div>
                   )}
                 </TableCell>
                 <TableCell>
-                  <Badge variant="navy">{p.regime}</Badge>
+                  <Badge variant="navy">{labelRegimeShort(p.regime)}</Badge>
                 </TableCell>
                 <TableCell>
                   <Badge
@@ -118,7 +119,7 @@ export default async function ProjetosPage({
                       p.status === "APPROVED" || p.status === "SANCTIONED" ? "green" : "yellow"
                     }
                   >
-                    {p.status}
+                    {labelPtBr(p.status)}
                   </Badge>
                 </TableCell>
               </TableRow>

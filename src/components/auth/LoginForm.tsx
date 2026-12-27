@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { AlertBanner } from "@/components/ui/AlertBanner";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
+import { labelPtBr } from "@/lib/labels";
 
 const DEMO_ACCOUNTS = [
   { label: "Presidente da Câmara", email: "presidente@camaraangical.pi.gov.br", role: "PRESIDENT" },
@@ -156,8 +157,8 @@ export function LoginForm({
                   <p className="font-bold text-ink">{acc.label}</p>
                   <p className="text-ink-muted">{acc.email}</p>
                 </div>
-                <span className="rounded bg-civic-100 px-2 py-0.5 font-mono text-[10px] font-bold text-civic-900">
-                  {acc.role}
+                <span className="rounded bg-civic-100 px-2 py-0.5 text-[10px] font-bold text-civic-900">
+                  {labelPtBr(acc.role)}
                 </span>
               </button>
             ))}

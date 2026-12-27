@@ -22,6 +22,7 @@ import {
   VOTING_STATUS_LABELS,
   type PublicTvSnapshot,
 } from "@/lib/plenary/types";
+import { labelPtBr } from "@/lib/labels";
 import { QrSvgDisplay } from "./QrSvgDisplay";
 import { usePlenaryStream } from "./usePlenaryStream";
 
@@ -221,7 +222,7 @@ export function PainelTvView({
 
                 {activeItem.amendment && (
                   <div className="mt-2 rounded-lg border border-amber-800/70 bg-amber-950/40 px-3 py-2 text-xs text-amber-200">
-                    <strong>Emenda nº {activeItem.amendment.number} ({activeItem.amendment.type}):</strong>{" "}
+                    <strong>Emenda nº {activeItem.amendment.number} ({labelPtBr(activeItem.amendment.type)}):</strong>{" "}
                     {activeItem.amendment.summary}
                   </div>
                 )}

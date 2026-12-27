@@ -2,6 +2,7 @@ import React from "react";
 import { notFound } from "next/navigation";
 import { getCurrentChamber } from "@/lib/tenant";
 import { parseTransparencyFilters, queryVereadores } from "@/lib/pntp/queries";
+import { labelCommitteeMemberRole, labelPtBr } from "@/lib/labels";
 import { TransparencyShell } from "@/components/transparencia/TransparencyShell";
 import { RealUpdateBanner } from "@/components/transparencia/RealUpdateBanner";
 import { TransparencyFiltersBar } from "@/components/transparencia/TransparencyFiltersBar";
@@ -75,7 +76,7 @@ export default async function VereadoresPage({
                 <p className="font-bold text-civic-950">{v.parliamentaryName}</p>
                 <div className="flex flex-wrap gap-1.5">
                   <Badge variant="navy">{v.party}</Badge>
-                  {v.boardRole !== "NONE" && <Badge variant="diamond">{v.boardRole}</Badge>}
+                  {v.boardRole !== "NONE" && <Badge variant="diamond">{labelPtBr(v.boardRole)}</Badge>}
                   {v.isPartyLeader && <Badge variant="green">Líder</Badge>}
                 </div>
                 {v.biography && <p className="text-xs text-ink-muted">{v.biography}</p>}
@@ -106,11 +107,12 @@ export default async function VereadoresPage({
             <TableRow key={v.id}>
               <TableCell className="font-bold">{v.parliamentaryName}</TableCell>
               <TableCell>{v.party}</TableCell>
-              <TableCell>{v.boardRole}</TableCell>
+              <TableCell>{labelPtBr(v.boardRole)}</TableCell>
               <TableCell>{v.legislature}</TableCell>
               <TableCell className="text-xs">
-                {v.committeeMemberships.map((m) => `${m.committee.code} (${m.role})`).join(", ") ||
-                  "—"}
+                {v.committeeMemberships
+                  .map((m) => `${m.committee.code} (${labelCommitteeMemberRole(m.role)})`)
+                  .join(", ") || "—"}
               </TableCell>
             </TableRow>
           ))}

@@ -2,6 +2,7 @@ import React from "react";
 import { notFound } from "next/navigation";
 import { getCurrentChamber } from "@/lib/tenant";
 import { formatDateBR } from "@/lib/format";
+import { labelCommitteeMemberRole, labelPtBr } from "@/lib/labels";
 import { parseTransparencyFilters, queryComissoes } from "@/lib/pntp/queries";
 import { TransparencyShell } from "@/components/transparencia/TransparencyShell";
 import { RealUpdateBanner } from "@/components/transparencia/RealUpdateBanner";
@@ -60,7 +61,7 @@ export default async function ComissoesPage({
             <CardContent className="space-y-1 pt-3 text-xs">
               {c.members.map((m) => (
                 <p key={m.id} className="text-ink-muted">
-                  <strong className="text-ink">{m.councilor.parliamentaryName}</strong> ({m.role})
+                  <strong className="text-ink">{m.councilor.parliamentaryName}</strong> ({labelCommitteeMemberRole(m.role)})
                 </p>
               ))}
             </CardContent>
@@ -121,14 +122,14 @@ export default async function ComissoesPage({
                   ) : (
                     r.memberVotes.map((mv) => (
                       <p key={mv.id}>
-                        <strong>{mv.councilor.parliamentaryName}</strong>: {mv.vote}
+                        <strong>{mv.councilor.parliamentaryName}</strong>: {labelPtBr(mv.vote)}
                       </p>
                     ))
                   )}
                 </TableCell>
                 <TableCell className="text-xs">
                   <Badge variant={r.status === "CONCLUDED" ? "green" : "yellow"}>
-                    {r.opinionResult ?? r.status}
+                    {labelPtBr(r.opinionResult ?? r.status)}
                   </Badge>
                   <p className="mt-1 text-ink-muted">Prazo: {formatDateBR(r.deadlineAt)}</p>
                 </TableCell>

@@ -2,6 +2,7 @@ import React from "react";
 import { notFound } from "next/navigation";
 import { getCurrentChamber } from "@/lib/tenant";
 import { formatDateTimeBR } from "@/lib/format";
+import { labelPtBr } from "@/lib/labels";
 import { parseTransparencyFilters, queryPautas } from "@/lib/pntp/queries";
 import { TransparencyShell } from "@/components/transparencia/TransparencyShell";
 import { RealUpdateBanner } from "@/components/transparencia/RealUpdateBanner";
@@ -87,14 +88,14 @@ export default async function PautasPage({
                   <p className="text-xs text-ink-muted">{item.proposition.summary}</p>
                 </TableCell>
                 <TableCell className="text-xs">
-                  <p>{item.discussionType}</p>
+                  <p>{labelPtBr(item.discussionType)}</p>
                   <p className="text-ink-muted">
-                    {item.turnNumber}º Turno • {item.quorumType}
+                    {item.turnNumber}º Turno • {labelPtBr(item.quorumType)}
                   </p>
                 </TableCell>
                 <TableCell>
                   <Badge variant={item.result === "APPROVED" ? "green" : "navy"}>
-                    {item.result ?? item.votingStatus}
+                    {labelPtBr(item.result ?? item.votingStatus)}
                   </Badge>
                 </TableCell>
               </TableRow>

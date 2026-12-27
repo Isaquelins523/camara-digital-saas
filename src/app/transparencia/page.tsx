@@ -24,6 +24,7 @@ import {
   TableRow,
 } from "@/components/ui/Table";
 import { formatCurrencyBRL, formatDateBR } from "@/lib/format";
+import { labelPtBr } from "@/lib/labels";
 import { GROUP_LABELS, TRANSPARENCY_ROUTES, type TransparencyGroup } from "@/lib/pntp/catalog";
 import { calculatePntpDiamondScore } from "@/lib/pntp/score";
 import { TransparencyShell } from "@/components/transparencia/TransparencyShell";
@@ -210,7 +211,7 @@ export default async function TransparenciaPage() {
                 <TableCell>
                   <Badge variant={SEVERITY_BADGE[c.alertStatus]}>
                     <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    {c.alertStatus}
+                    {labelPtBr(c.alertStatus)}
                   </Badge>
                 </TableCell>
               </TableRow>

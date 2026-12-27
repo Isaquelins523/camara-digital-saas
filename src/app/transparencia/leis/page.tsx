@@ -2,6 +2,7 @@ import React from "react";
 import { notFound } from "next/navigation";
 import { getCurrentChamber } from "@/lib/tenant";
 import { formatDateBR } from "@/lib/format";
+import { labelPtBr } from "@/lib/labels";
 import { parseTransparencyFilters, queryLeis } from "@/lib/pntp/queries";
 import { TransparencyShell } from "@/components/transparencia/TransparencyShell";
 import { RealUpdateBanner } from "@/components/transparencia/RealUpdateBanner";
@@ -87,7 +88,7 @@ export default async function LeisPage({
             rows.map((a) => (
               <TableRow key={a.id}>
                 <TableCell>
-                  <Badge variant="navy">{a.type}</Badge>
+                  <Badge variant="navy">{labelPtBr(a.type)}</Badge>
                   <p className="mt-1 font-mono font-bold text-civic-950">
                     nº {a.number}/{a.year}
                   </p>

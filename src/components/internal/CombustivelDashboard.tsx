@@ -27,6 +27,7 @@ import {
   TableRow,
 } from "@/components/ui/Table";
 import { formatCurrencyBRL, formatDateBR, formatDateTimeBR } from "@/lib/format";
+import { labelContractStatus, labelPtBr } from "@/lib/labels";
 import {
   FUEL_ALERT_TYPE_LABELS,
   FUEL_TYPE_LABELS,
@@ -784,7 +785,7 @@ export function CombustivelDashboard({
                         {contract.contractNumber}
                       </span>
                       <Badge variant={contract.status === "ACTIVE" ? "green" : "slate"}>
-                        {contract.status}
+                        {labelContractStatus(contract.status)}
                       </Badge>
                     </div>
                     <p className="font-medium text-ink">{contract.supplierName}</p>
@@ -1149,7 +1150,7 @@ export function CombustivelDashboard({
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge variant={alert.severity === "RED" ? "red" : "orange"}>
-                      {alert.severity} • {FUEL_ALERT_TYPE_LABELS[alert.alertType]}
+                      {labelPtBr(alert.severity)} • {FUEL_ALERT_TYPE_LABELS[alert.alertType]}
                     </Badge>
                     <Badge variant={alert.resolved ? "green" : "slate"}>
                       {alert.resolved ? "Resolvido" : "Pendente"}

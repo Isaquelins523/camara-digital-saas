@@ -2,6 +2,7 @@ import React from "react";
 import { notFound } from "next/navigation";
 import { getCurrentChamber } from "@/lib/tenant";
 import { formatDateBR } from "@/lib/format";
+import { labelPtBr } from "@/lib/labels";
 import { parseTransparencyFilters, queryContasPrefeito } from "@/lib/pntp/queries";
 import { TransparencyShell } from "@/components/transparencia/TransparencyShell";
 import { RealUpdateBanner } from "@/components/transparencia/RealUpdateBanner";
@@ -100,7 +101,7 @@ export default async function ContasPrefeitoPage({
                     <p className="font-semibold text-ink">{p.summary}</p>
                   </TableCell>
                   <TableCell>
-                    <Badge variant="yellow">{p.status}</Badge>
+                    <Badge variant="yellow">{labelPtBr(p.status)}</Badge>
                     <p className="mt-1 text-xs text-ink-muted">{formatDateBR(p.protocolledAt)}</p>
                   </TableCell>
                 </TableRow>

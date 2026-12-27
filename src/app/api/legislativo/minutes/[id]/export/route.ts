@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { requireApiChamberContext } from "@/lib/api-auth";
 import { exportDataset, type ExportFormat } from "@/lib/export";
 import { formatDateTimeBR } from "@/lib/format";
+import { labelPtBr } from "@/lib/labels";
 import { prisma } from "@/lib/prisma";
 
 export async function GET(
@@ -43,7 +44,7 @@ export async function GET(
     title: `Ata nº ${minutes.minutesNumber}/${minutes.year} — ${minutes.session.title}`,
     chamberName: ctx.chamber.name,
     updatedAtLabel: formatDateTimeBR(minutes.publishedAt ?? minutes.updatedAt),
-    filtersSummary: `Status: ${minutes.status} | Sessão: ${formatDateTimeBR(
+    filtersSummary: `Situação: ${labelPtBr(minutes.status)} | Sessão: ${formatDateTimeBR(
       minutes.session.scheduledAt
     )}`,
     columns: [

@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { AlertBanner } from "@/components/ui/AlertBanner";
 import { Badge } from "@/components/ui/Badge";
 import { formatDateBR } from "@/lib/format";
+import { labelPtBr } from "@/lib/labels";
 
 interface OuvidoriaLookupResult {
   protocolNumber: string;
@@ -245,11 +246,11 @@ export function OuvidoriaClient({
                   </span>
                   <Badge variant={lookupResult.status === "RESPONDED" ? "green" : "yellow"}>
                     <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    {lookupResult.status}
+                    {labelPtBr(lookupResult.status)}
                   </Badge>
                 </div>
                 <p className="text-xs font-bold uppercase text-ink-muted">
-                  {lookupResult.type} {lookupResult.isAnonymous ? "• Anônima" : ""}
+                  {labelPtBr(lookupResult.type)} {lookupResult.isAnonymous ? "• Anônima" : ""}
                 </p>
                 <p className="font-semibold text-ink">{lookupResult.subject}</p>
                 {lookupResult.responseText ? (

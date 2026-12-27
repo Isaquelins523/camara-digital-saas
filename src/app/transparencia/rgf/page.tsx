@@ -2,6 +2,7 @@ import React from "react";
 import { notFound } from "next/navigation";
 import { getCurrentChamber } from "@/lib/tenant";
 import { formatCurrencyBRL, formatDateBR } from "@/lib/format";
+import { labelPtBr } from "@/lib/labels";
 import { parseTransparencyFilters, queryRgf } from "@/lib/pntp/queries";
 import { TransparencyShell } from "@/components/transparencia/TransparencyShell";
 import { RealUpdateBanner } from "@/components/transparencia/RealUpdateBanner";
@@ -87,7 +88,7 @@ export default async function RgfPage({
             rows.map((r) => (
               <TableRow key={r.id}>
                 <TableCell>
-                  <Badge variant={r.type === "RGF" ? "diamond" : "navy"}>{r.type}</Badge>
+                  <Badge variant={r.type === "RGF" ? "diamond" : "navy"}>{labelPtBr(r.type)}</Badge>
                 </TableCell>
                 <TableCell>
                   <p className="font-bold">{r.year}</p>

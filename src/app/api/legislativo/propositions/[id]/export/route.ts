@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { requireApiChamberContext } from "@/lib/api-auth";
 import { exportDataset, type ExportFormat } from "@/lib/export";
 import { formatDateBR, formatDateTimeBR } from "@/lib/format";
+import { labelPtBr } from "@/lib/labels";
 import { prisma } from "@/lib/prisma";
 import { PROPOSITION_TYPE_LABELS } from "@/lib/legislative/regiment-helpers";
 
@@ -59,14 +60,14 @@ export async function GET(
       review.memberVotes.length > 0
         ? review.memberVotes.map((v) => ({
             membro: `${v.councilor.parliamentaryName} (${v.councilor.party})`,
-            voto: v.vote,
+            voto: labelPtBr(v.vote),
             justificativa: v.justification,
             data: formatDateTimeBR(v.votedAt),
           }))
         : [
             {
               membro: review.rapporteur?.parliamentaryName ?? "Relatoria",
-              voto: review.opinionResult ?? review.status,
+              voto: labelPtBr(review.opinionResult ?? review.status),
               justificativa: review.opinionText ?? "Parecer em elaboração",
               data: formatDateTimeBR(review.concludedAt ?? review.assignedAt),
             },
@@ -77,7 +78,7 @@ export async function GET(
       title: `Parecer ${review.committee.code} — ${typeLabel} nº ${proposition.number}/${proposition.year}`,
       chamberName: ctx.chamber.name,
       updatedAtLabel: formatDateTimeBR(review.concludedAt ?? review.updatedAt),
-      filtersSummary: `Protocolo: ${proposition.protocolNumber} | Resultado: ${review.opinionResult ?? review.status}`,
+      filtersSummary: `Protocolo: ${proposition.protocolNumber} | Resultado: ${labelPtBr(review.opinionResult ?? review.status)}`,
       columns: [
         { key: "membro", header: "Vereador / Membro", width: 26 },
         { key: "voto", header: "Voto", width: 20 },

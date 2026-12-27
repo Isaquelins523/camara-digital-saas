@@ -195,7 +195,7 @@ export default async function DashboardPage({
               Permissões RBAC Concedidas ({permissions.length})
             </CardTitle>
             <CardDescription>
-              Perfil autenticado: <strong>{session.role}</strong>
+              Perfil autenticado: <strong>{getRoleLabel(session.role)}</strong>
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-1.5">

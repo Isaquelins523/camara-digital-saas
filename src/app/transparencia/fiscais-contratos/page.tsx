@@ -2,6 +2,7 @@ import React from "react";
 import { notFound } from "next/navigation";
 import { getCurrentChamber } from "@/lib/tenant";
 import { formatCurrencyBRL, formatDateBR } from "@/lib/format";
+import { labelContractStatus } from "@/lib/labels";
 import { parseTransparencyFilters, queryFiscaisContratos } from "@/lib/pntp/queries";
 import { TransparencyShell } from "@/components/transparencia/TransparencyShell";
 import { RealUpdateBanner } from "@/components/transparencia/RealUpdateBanner";
@@ -114,7 +115,7 @@ export default async function FiscaisContratosPage({
                   <p className="mt-1 font-bold text-ink">{formatCurrencyBRL(ct.totalValue)}</p>
                 </TableCell>
                 <TableCell>
-                  <Badge variant={ct.status === "ACTIVE" ? "green" : "slate"}>{ct.status}</Badge>
+                  <Badge variant={ct.status === "ACTIVE" ? "green" : "slate"}>{labelContractStatus(ct.status)}</Badge>
                 </TableCell>
               </TableRow>
             ))

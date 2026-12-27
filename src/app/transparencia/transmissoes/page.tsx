@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ExternalLink, Tv } from "lucide-react";
 import { getCurrentChamber } from "@/lib/tenant";
 import { formatDateTimeBR } from "@/lib/format";
+import { labelPtBr, labelSessionType } from "@/lib/labels";
 import { parseTransparencyFilters, queryTransmissoes } from "@/lib/pntp/queries";
 import { TransparencyShell } from "@/components/transparencia/TransparencyShell";
 import { RealUpdateBanner } from "@/components/transparencia/RealUpdateBanner";
@@ -93,11 +94,11 @@ export default async function TransmissoesPage({
               <TableRow key={s.id}>
                 <TableCell className="font-bold text-ink">{s.title}</TableCell>
                 <TableCell className="text-xs">
-                  <Badge variant="navy">{s.type}</Badge>
+                  <Badge variant="navy">{labelSessionType(s.type)}</Badge>
                   <p className="mt-1 text-ink-muted">{formatDateTimeBR(s.scheduledAt)}</p>
                 </TableCell>
                 <TableCell>
-                  <Badge variant={s.status === "CLOSED" ? "slate" : "green"}>{s.status}</Badge>
+                  <Badge variant={s.status === "CLOSED" ? "slate" : "green"}>{labelPtBr(s.status)}</Badge>
                 </TableCell>
                 <TableCell>
                   {s.youtubeStreamUrl ? (

@@ -2,6 +2,7 @@ import React from "react";
 import { notFound } from "next/navigation";
 import { getCurrentChamber } from "@/lib/tenant";
 import { formatCurrencyBRL, formatDateBR } from "@/lib/format";
+import { labelPtBr } from "@/lib/labels";
 import { parseTransparencyFilters, queryPatrimonioPublico } from "@/lib/pntp/queries";
 import { TransparencyShell } from "@/components/transparencia/TransparencyShell";
 import { RealUpdateBanner } from "@/components/transparencia/RealUpdateBanner";
@@ -121,7 +122,7 @@ export default async function PatrimonioPublicoPage({
                 <TableCell>
                   <p className="font-bold text-ink">{a.name}</p>
                   <p className="text-xs text-ink-muted">
-                    {a.category} • {a.assetType}
+                    {labelPtBr(a.category)} • {labelPtBr(a.assetType)}
                   </p>
                 </TableCell>
                 <TableCell className="text-xs">
@@ -130,10 +131,10 @@ export default async function PatrimonioPublicoPage({
                 </TableCell>
                 <TableCell>
                   <Badge variant={a.condition === "BAIXADO" ? "red" : "green"}>
-                    {a.condition}
+                    {labelPtBr(a.condition)}
                   </Badge>
                   {a.disposalReason && (
-                    <p className="mt-1 text-[11px] text-ink-muted">{a.disposalReason}</p>
+                    <p className="mt-1 text-[11px] text-ink-muted">{labelPtBr(a.disposalReason)}</p>
                   )}
                 </TableCell>
                 <TableCell className="text-xs">

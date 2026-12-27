@@ -2,6 +2,7 @@ import React from "react";
 import { notFound } from "next/navigation";
 import { getCurrentChamber } from "@/lib/tenant";
 import { formatCurrencyBRL } from "@/lib/format";
+import { labelPtBr } from "@/lib/labels";
 import { parseTransparencyFilters, queryPessoal } from "@/lib/pntp/queries";
 import { TransparencyShell } from "@/components/transparencia/TransparencyShell";
 import { RealUpdateBanner } from "@/components/transparencia/RealUpdateBanner";
@@ -102,7 +103,7 @@ export default async function PessoalPage({
                   <p className="text-xs text-ink-muted">{p.department}</p>
                 </TableCell>
                 <TableCell>
-                  <Badge variant="navy">{p.bondType}</Badge>
+                  <Badge variant="navy">{labelPtBr(p.bondType)}</Badge>
                 </TableCell>
                 <TableCell>{formatCurrencyBRL(p.grossSalary)}</TableCell>
                 <TableCell className="text-ink-muted">{formatCurrencyBRL(p.deductions)}</TableCell>

@@ -2,6 +2,7 @@ import React from "react";
 import { notFound } from "next/navigation";
 import { getCurrentChamber } from "@/lib/tenant";
 import { formatDateBR } from "@/lib/format";
+import { labelPtBr } from "@/lib/labels";
 import { parseTransparencyFilters, queryAtas } from "@/lib/pntp/queries";
 import { TransparencyShell } from "@/components/transparencia/TransparencyShell";
 import { RealUpdateBanner } from "@/components/transparencia/RealUpdateBanner";
@@ -100,7 +101,7 @@ export default async function AtasPage({
                       {m.session.attendances.map((a) => (
                         <li key={a.id}>
                           <strong className="text-ink">{a.councilor.parliamentaryName}</strong>:{" "}
-                          {a.status}
+                          {labelPtBr(a.status)}
                         </li>
                       ))}
                     </ul>

@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { getCurrentChamber } from "@/lib/tenant";
 import { calculatePntpDiamondScore } from "@/lib/pntp/score";
 import { formatDateTimeBR } from "@/lib/format";
+import { labelPtBr } from "@/lib/labels";
 import { Badge } from "@/components/ui/Badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
 import { TransparencyShell } from "@/components/transparencia/TransparencyShell";
@@ -64,8 +65,8 @@ export default async function CriterioDeepLinkPage({
                 <Award className="h-3.5 w-3.5" aria-hidden="true" />
                 Critério PNTP {item.code}
               </Badge>
-              <Badge variant={item.level === "ESSENTIAL" ? "navy" : "slate"}>{item.level}</Badge>
-              <Badge variant={SEVERITY_BADGE[item.alertStatus]}>{item.alertStatus}</Badge>
+              <Badge variant={item.level === "ESSENTIAL" ? "navy" : "slate"}>{labelPtBr(item.level)}</Badge>
+              <Badge variant={SEVERITY_BADGE[item.alertStatus]}>{labelPtBr(item.alertStatus)}</Badge>
             </div>
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-900">
               <CalendarClock className="h-4 w-4 text-emerald-700" aria-hidden="true" />
