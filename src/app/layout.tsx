@@ -4,6 +4,7 @@ import { AccessibilityProvider } from "@/components/accessibility/AccessibilityP
 import { AccessibilityBar } from "@/components/accessibility/AccessibilityBar";
 import { PortalHeader } from "@/components/layout/PortalHeader";
 import { PortalFooter } from "@/components/layout/PortalFooter";
+import { PwaShellController } from "@/components/pwa/PwaShellController";
 import { getCurrentChamber } from "@/lib/tenant";
 import { getSession } from "@/lib/auth";
 
@@ -12,12 +13,20 @@ export const metadata: Metadata = {
   description:
     "Sistema Legislativo Integrado, Plenário ao Vivo e Portal da Transparência Exclusivo da Câmara (PNTP 2026 — Selo Diamante).",
   manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "Plenário",
+  },
   icons: {
     icon: [
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
       { url: "/icon.svg", type: "image/svg+xml" },
       { url: "/favicon.ico", sizes: "32x32" },
     ],
-    shortcut: "/icon.svg",
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+    shortcut: "/icon-192.png",
   },
 };
 
@@ -64,12 +73,17 @@ export default async function RootLayout({
     <html lang="pt-BR">
       <body className="flex min-h-screen flex-col font-sans antialiased">
         <AccessibilityProvider>
-          <AccessibilityBar />
-          <PortalHeader chamber={fallbackChamber} session={session} />
+          <PwaShellController chamberName={fallbackChamber.name} />
+          <div data-portal-chrome="true">
+            <AccessibilityBar />
+            <PortalHeader chamber={fallbackChamber} session={session} />
+          </div>
           <main id="conteudo-principal" className="flex-1">
             {children}
           </main>
-          <PortalFooter chamber={fallbackChamber} />
+          <div data-portal-chrome="true">
+            <PortalFooter chamber={fallbackChamber} />
+          </div>
         </AccessibilityProvider>
       </body>
     </html>

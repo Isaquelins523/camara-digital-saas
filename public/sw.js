@@ -1,5 +1,12 @@
-const CACHE_NAME = "camara-vereador-v1";
-const PRECACHE_URLS = ["/manifest.webmanifest", "/icon.svg"];
+const CACHE_NAME = "camara-vereador-v2";
+const PRECACHE_URLS = [
+  "/manifest.webmanifest",
+  "/icon.svg",
+  "/icon-192.png",
+  "/icon-512.png",
+  "/icon-maskable-512.png",
+  "/apple-touch-icon.png",
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

@@ -115,3 +115,8 @@ html[data-contrast="high"] :focus-visible {
 .skip-link:focus {
   left: 0;
 }
+
+/* Modo App PWA instalado (tela cheia): oculta barra do portal público apenas nas rotas do aplicativo (/vereador, /login, /mesa) */
+html[data-pwa-standalone="true"][data-pwa-app-route="true"] [data-portal-chrome="true"] {
+  display: none !important;
+}
