@@ -219,6 +219,84 @@ export const PROTECTED_ROUTE_ROLES: Array<{
     roles: ["SUPER_ADMIN", "CHAMBER_ADMIN", "INTERNAL_CONTROL", "ASSET_FLEET_MANAGER"],
   },
   {
+    prefix: "/dashboard/legislativo",
+    roles: [
+      "SUPER_ADMIN",
+      "CHAMBER_ADMIN",
+      "PRESIDENT",
+      "BOARD_MEMBER",
+      "COUNCILOR",
+      "LEGISLATIVE_SECRETARY",
+      "LEGAL_COUNSEL",
+      "INTERNAL_CONTROL",
+    ],
+  },
+  {
+    prefix: "/api/legislativo",
+    roles: [
+      "SUPER_ADMIN",
+      "CHAMBER_ADMIN",
+      "PRESIDENT",
+      "BOARD_MEMBER",
+      "COUNCILOR",
+      "LEGISLATIVE_SECRETARY",
+      "LEGAL_COUNSEL",
+      "INTERNAL_CONTROL",
+    ],
+  },
+  {
+    prefix: "/api/plenario/vereador",
+    roles: ["SUPER_ADMIN", "PRESIDENT", "BOARD_MEMBER", "COUNCILOR"],
+  },
+  {
+    prefix: "/api/plenario/mesa",
+    roles: ["SUPER_ADMIN", "CHAMBER_ADMIN", "PRESIDENT", "BOARD_MEMBER", "LEGISLATIVE_SECRETARY"],
+  },
+  {
+    prefix: "/dashboard/pntp",
+    roles: [
+      "SUPER_ADMIN",
+      "CHAMBER_ADMIN",
+      "PRESIDENT",
+      "BOARD_MEMBER",
+      "LEGISLATIVE_SECRETARY",
+      "LEGAL_COUNSEL",
+      "INTERNAL_CONTROL",
+      "TRANSPARENCY_EDITOR",
+      "ASSET_FLEET_MANAGER",
+    ],
+  },
+  {
+    prefix: "/api/pntp",
+    roles: [
+      "SUPER_ADMIN",
+      "CHAMBER_ADMIN",
+      "PRESIDENT",
+      "BOARD_MEMBER",
+      "LEGISLATIVE_SECRETARY",
+      "LEGAL_COUNSEL",
+      "INTERNAL_CONTROL",
+      "TRANSPARENCY_EDITOR",
+      "ASSET_FLEET_MANAGER",
+    ],
+  },
+  {
+    prefix: "/dashboard/patrimonio",
+    roles: ["SUPER_ADMIN", "CHAMBER_ADMIN", "INTERNAL_CONTROL", "ASSET_FLEET_MANAGER"],
+  },
+  {
+    prefix: "/api/patrimonio",
+    roles: ["SUPER_ADMIN", "CHAMBER_ADMIN", "INTERNAL_CONTROL", "ASSET_FLEET_MANAGER"],
+  },
+  {
+    prefix: "/dashboard/combustivel",
+    roles: ["SUPER_ADMIN", "CHAMBER_ADMIN", "INTERNAL_CONTROL", "ASSET_FLEET_MANAGER"],
+  },
+  {
+    prefix: "/api/combustivel",
+    roles: ["SUPER_ADMIN", "CHAMBER_ADMIN", "INTERNAL_CONTROL", "ASSET_FLEET_MANAGER"],
+  },
+  {
     prefix: "/dashboard",
     roles: [
       "SUPER_ADMIN",

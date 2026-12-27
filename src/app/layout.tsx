@@ -12,6 +12,13 @@ export const metadata: Metadata = {
   description:
     "Sistema Legislativo Integrado, Plenário ao Vivo e Portal da Transparência Exclusivo da Câmara (PNTP 2026 — Selo Diamante).",
   manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/favicon.ico", sizes: "32x32" },
+    ],
+    shortcut: "/icon.svg",
+  },
 };
 
 export const viewport: Viewport = {

@@ -2525,11 +2525,12 @@ async function main() {
   for (const fl of fuelLogsData) {
     const created = await prisma.fuelLog.upsert({
       where: { chamberId_requisitionNumber: { chamberId, requisitionNumber: fl.req } },
-      update: {},
+      update: { contractId: ctComb.id },
       create: {
         chamberId,
         vehicleId: fl.vehicleId,
         driverId: fl.driverId,
+        contractId: ctComb.id,
         requisitionNumber: fl.req,
         stationName: "Auto Posto Angicalense Ltda",
         fuelType: "GASOLINA",

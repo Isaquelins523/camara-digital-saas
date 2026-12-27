@@ -2,9 +2,11 @@ import React from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
+  ArrowRight,
   Bell,
   Car,
   CheckCircle2,
+  ClipboardList,
   Gavel,
   Package,
   Shield,
@@ -14,7 +16,7 @@ import {
 } from "lucide-react";
 import { requireAuth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { ROLE_PERMISSIONS, getRoleLabel, hasPermission } from "@/lib/rbac";
+import { canAccessPath, ROLE_PERMISSIONS, getRoleLabel, hasPermission } from "@/lib/rbac";
 import { formatDateTimeBR, formatSessionDayOfWeek } from "@/lib/format";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Badge } from "@/components/ui/Badge";
@@ -207,49 +209,180 @@ export default async function DashboardPage({
         </Card>
       </div>
 
-      {/* Módulos da Arquitetura (Prontos para os 4 Agentes Especialistas) */}
-      <section className="mt-8">
-        <h2 className="mb-3 text-lg font-bold text-civic-950">Módulos do Ecossistema</h2>
+      {/* Módulos da Arquitetura — Navegação por Perfil RBAC */}
+      <section className="mt-8" aria-labelledby="modules-heading">
+        <h2 id="modules-heading" className="mb-3 text-lg font-bold text-civic-950">
+          Módulos do Ecossistema
+        </h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Card>
-            <CardHeader>
-              <Gavel className="mb-1 h-5 w-5 text-civic-800" aria-hidden="true" />
-              <CardTitle className="text-sm">1. Processo Legislativo</CardTitle>
-              <CardDescription className="text-xs">
-                Protocolo, Despacho, Comissões, Trava Regimental e Ata.
-              </CardDescription>
-            </CardHeader>
-          </Card>
-          <Card>
-            <CardHeader>
-              <Smartphone className="mb-1 h-5 w-5 text-legislative-700" aria-hidden="true" />
-              <CardTitle className="text-sm">2. Plenário ao Vivo</CardTitle>
-              <CardDescription className="text-xs">
-                App PWA Vereador, Mesa Diretora e Painel TV em tempo real.
-              </CardDescription>
-            </CardHeader>
-          </Card>
-          <Card>
-            <CardHeader>
-              <ShieldCheck className="mb-1 h-5 w-5 text-sky-700" aria-hidden="true" />
-              <CardTitle className="text-sm">3. Transparência & Alertas</CardTitle>
-              <CardDescription className="text-xs">
-                PNTP 2026 Selo Diamante, Busca Global e Semáforo de Prazos.
-              </CardDescription>
-            </CardHeader>
-          </Card>
-          <Card>
-            <CardHeader>
-              <div className="mb-1 flex items-center gap-1.5">
-                <Package className="h-5 w-5 text-amber-700" aria-hidden="true" />
-                <Car className="h-5 w-5 text-amber-700" aria-hidden="true" />
-              </div>
-              <CardTitle className="text-sm">4. Patrimônio & Frota</CardTitle>
-              <CardDescription className="text-xs">
-                QR Code, TRB, Depreciação, Hodômetro e Alertas km/L.
-              </CardDescription>
-            </CardHeader>
-          </Card>
+          {canAccessPath(session.role, "/dashboard/legislativo") && (
+            <Card className="flex flex-col justify-between">
+              <CardHeader>
+                <Gavel className="mb-1 h-5 w-5 text-civic-800" aria-hidden="true" />
+                <CardTitle className="text-sm">1. Processo Legislativo</CardTitle>
+                <CardDescription className="text-xs">
+                  Protocolo 48h, Despacho, Comissões, Trava Regimental, Emendas e Ata.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="pt-3">
+                <Link
+                  href="/dashboard/legislativo"
+                  className="inline-flex min-h-[44px] w-full items-center justify-between rounded-lg bg-civic-900 px-3 py-2 text-xs font-bold text-white hover:bg-civic-800"
+                >
+                  Acessar Legislativo
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </CardContent>
+            </Card>
+          )}
+
+          {(canAccessPath(session.role, "/vereador") ||
+            canAccessPath(session.role, "/mesa")) && (
+            <Card className="flex flex-col justify-between">
+              <CardHeader>
+                <Smartphone className="mb-1 h-5 w-5 text-legislative-700" aria-hidden="true" />
+                <CardTitle className="text-sm">2. Plenário ao Vivo</CardTitle>
+                <CardDescription className="text-xs">
+                  App PWA Vereador, Mesa Diretora e Painel TV em tempo real.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-2 pt-3">
+                {canAccessPath(session.role, "/vereador") && (
+                  <Link
+                    href="/vereador"
+                    className="inline-flex min-h-[44px] w-full items-center justify-between rounded-lg bg-legislative-700 px-3 py-2 text-xs font-bold text-white hover:bg-legislative-800"
+                  >
+                    App do Vereador (PWA)
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                )}
+                {canAccessPath(session.role, "/mesa") && (
+                  <Link
+                    href="/mesa"
+                    className="inline-flex min-h-[44px] w-full items-center justify-between rounded-lg border border-line bg-surface-elevated px-3 py-2 text-xs font-bold text-ink hover:bg-surface-muted"
+                  >
+                    Painel da Mesa Diretora
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                )}
+                <Link
+                  href="/painel-tv"
+                  className="inline-flex min-h-[44px] w-full items-center justify-between rounded-lg border border-line bg-surface-muted px-3 py-2 text-xs font-semibold text-ink hover:bg-slate-200"
+                >
+                  Abrir Painel TV
+                  <Tv className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </CardContent>
+            </Card>
+          )}
+
+          {!canAccessPath(session.role, "/vereador") &&
+            !canAccessPath(session.role, "/mesa") && (
+              <Card className="flex flex-col justify-between">
+                <CardHeader>
+                  <Tv className="mb-1 h-5 w-5 text-legislative-700" aria-hidden="true" />
+                  <CardTitle className="text-sm">2. Painel TV do Plenário</CardTitle>
+                  <CardDescription className="text-xs">
+                    Transmissão de quórum, votações nominais e cronômetro da tribuna.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="pt-3">
+                  <Link
+                    href="/painel-tv"
+                    className="inline-flex min-h-[44px] w-full items-center justify-between rounded-lg border border-line bg-surface-muted px-3 py-2 text-xs font-bold text-ink hover:bg-slate-200"
+                  >
+                    Abrir Painel TV
+                    <Tv className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                </CardContent>
+              </Card>
+            )}
+
+          {canAccessPath(session.role, "/dashboard/pntp") && (
+            <Card className="flex flex-col justify-between">
+              <CardHeader>
+                <ShieldCheck className="mb-1 h-5 w-5 text-sky-700" aria-hidden="true" />
+                <CardTitle className="text-sm">3. Transparência &amp; Alertas PNTP</CardTitle>
+                <CardDescription className="text-xs">
+                  Motor PNTP 2026 Selo Diamante, Semáforo de Prazos e e-SIC/Ouvidoria.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-2 pt-3">
+                <Link
+                  href="/dashboard/pntp"
+                  className="inline-flex min-h-[44px] w-full items-center justify-between rounded-lg bg-sky-800 px-3 py-2 text-xs font-bold text-white hover:bg-sky-900"
+                >
+                  Painel PNTP &amp; Alertas
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+                <Link
+                  href="/transparencia"
+                  className="inline-flex min-h-[44px] w-full items-center justify-between rounded-lg border border-line bg-surface-elevated px-3 py-2 text-xs font-semibold text-ink hover:bg-surface-muted"
+                >
+                  Portal Público (/transparencia)
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </CardContent>
+            </Card>
+          )}
+
+          {(canAccessPath(session.role, "/dashboard/patrimonio") ||
+            canAccessPath(session.role, "/dashboard/combustivel")) && (
+            <Card className="flex flex-col justify-between">
+              <CardHeader>
+                <div className="mb-1 flex items-center gap-1.5">
+                  <Package className="h-5 w-5 text-amber-700" aria-hidden="true" />
+                  <Car className="h-5 w-5 text-amber-700" aria-hidden="true" />
+                </div>
+                <CardTitle className="text-sm">4. Patrimônio &amp; Frota</CardTitle>
+                <CardDescription className="text-xs">
+                  QR Code, TRB, Depreciação MCASP, Hodômetro e Alertas km/L.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-2 pt-3">
+                {canAccessPath(session.role, "/dashboard/patrimonio") && (
+                  <Link
+                    href="/dashboard/patrimonio"
+                    className="inline-flex min-h-[44px] w-full items-center justify-between rounded-lg bg-amber-800 px-3 py-2 text-xs font-bold text-white hover:bg-amber-900"
+                  >
+                    Controle de Patrimônio
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                )}
+                {canAccessPath(session.role, "/dashboard/combustivel") && (
+                  <Link
+                    href="/dashboard/combustivel"
+                    className="inline-flex min-h-[44px] w-full items-center justify-between rounded-lg border border-line bg-surface-elevated px-3 py-2 text-xs font-bold text-ink hover:bg-surface-muted"
+                  >
+                    Frota &amp; Combustível
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {!canAccessPath(session.role, "/dashboard/patrimonio") &&
+            !canAccessPath(session.role, "/dashboard/combustivel") && (
+              <Card className="flex flex-col justify-between">
+                <CardHeader>
+                  <ClipboardList className="mb-1 h-5 w-5 text-civic-700" aria-hidden="true" />
+                  <CardTitle className="text-sm">Portal da Transparência</CardTitle>
+                  <CardDescription className="text-xs">
+                    Consulta pública sem login dos dados legislativos e financeiros.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="pt-3">
+                  <Link
+                    href="/transparencia"
+                    className="inline-flex min-h-[44px] w-full items-center justify-between rounded-lg border border-line bg-surface-elevated px-3 py-2 text-xs font-bold text-ink hover:bg-surface-muted"
+                  >
+                    Acessar Portal Público
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                </CardContent>
+              </Card>
+            )}
         </div>
       </section>
 

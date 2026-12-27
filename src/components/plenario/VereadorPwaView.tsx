@@ -1,0 +1,821 @@
+"use client";
+
+import React, { useCallback, useEffect, useState } from "react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  ClipboardList,
+  Gavel,
+  MapPin,
+  QrCode,
+  Radio,
+  Scale,
+  ShieldCheck,
+  Users,
+  Vote,
+  WifiOff,
+} from "lucide-react";
+import { AlertBanner } from "@/components/ui/AlertBanner";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
+import { formatDateBR, formatDateTimeBR } from "@/lib/format";
+import {
+  ATTENDANCE_STATUS_LABELS,
+  QUORUM_TYPE_LABELS,
+  SESSION_PHASE_LABELS,
+  SESSION_STATUS_LABELS,
+  VOTE_CHOICE_LABELS,
+  VOTING_RESULT_LABELS,
+  VOTING_STATUS_LABELS,
+  type VereadorSnapshot,
+} from "@/lib/plenary/types";
+import { usePlenaryStream } from "./usePlenaryStream";
+
+type VereadorTab = "votacao" | "presenca" | "pauta" | "comissoes";
+
+export function VereadorPwaView({
+  initialSnapshot,
+}: {
+  initialSnapshot: VereadorSnapshot;
+}) {
+  const [snapshot, setSnapshot] = useState<VereadorSnapshot>(initialSnapshot);
+  const [activeTab, setActiveTab] = useState<VereadorTab>("votacao");
+  const [busy, setBusy] = useState(false);
+  const [feedback, setFeedback] = useState<{
+    variant: "success" | "danger" | "warning" | "info";
+    title: string;
+    message: string;
+  } | null>(null);
+
+  // Check-in 3 camadas
+  const [latitude, setLatitude] = useState<string>("");
+  const [longitude, setLongitude] = useState<string>("");
+  const [qrToken, setQrToken] = useState<string>("");
+  const [gpsStatus, setGpsStatus] = useState<string>("Aguardando captura GPS");
+
+  // Votação em 2 toques + retificação Art. 175
+  const [pendingChoice, setPendingChoice] = useState<"YES" | "NO" | "ABSTAIN" | null>(null);
+  const [isRectifying, setIsRectifying] = useState(false);
+  const [expandedPropId, setExpandedPropId] = useState<string | null>(null);
+
+  // Service Worker PWA leve
+  useEffect(() => {
+    if (typeof window !== "undefined" && "serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+    }
+  }, []);
+
+  const refreshState = useCallback(async () => {
+    const query = snapshot.session?.id
+      ? `?sessionId=${encodeURIComponent(snapshot.session.id)}`
+      : "";
+    const res = await fetch(`/api/plenario/vereador/state${query}`, { cache: "no-store" });
+    if (res.ok) {
+      const next = (await res.json()) as VereadorSnapshot;
+      setSnapshot(next);
+    }
+  }, [snapshot.session?.id]);
+
+  const { connectionState } = usePlenaryStream({
+    sessionId: snapshot.session?.id,
+    onSnapshot: () => {
+      void refreshState();
+    },
+  });
+
+  const handleCaptureGps = () => {
+    if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
+      setGpsStatus("Geolocalização não suportada neste navegador.");
+      return;
+    }
+    setGpsStatus("Obtendo coordenadas GPS...");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLatitude(pos.coords.latitude.toFixed(6));
+        setLongitude(pos.coords.longitude.toFixed(6));
+        setGpsStatus(`GPS capturado (precisão ~${Math.round(pos.coords.accuracy)}m)`);
+      },
+      (err) => {
+        setGpsStatus(`Erro GPS: ${err.message}`);
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 15000 }
+    );
+  };
+
+  const handleSubmitCheckin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!snapshot.session) return;
+    const latNum = Number(latitude);
+    const lonNum = Number(longitude);
+    if (!Number.isFinite(latNum) || !Number.isFinite(lonNum)) {
+      setFeedback({
+        variant: "warning",
+        title: "Coordenadas obrigatórias",
+        message: "Capture sua localização GPS antes de confirmar a presença.",
+      });
+      return;
+    }
+
+    setBusy(true);
+    setFeedback(null);
+    try {
+      const res = await fetch("/api/plenario/vereador/checkin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId: snapshot.session.id,
+          latitude: latNum,
+          longitude: lonNum,
+          qrToken: qrToken.trim(),
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setFeedback({
+          variant: "danger",
+          title: "Check-in antifraude recusado",
+          message: (json as { error?: string }).error ?? "Verifique GPS, Wi-Fi e código QR.",
+        });
+      } else {
+        setFeedback({
+          variant: "success",
+          title: "Presença confirmada!",
+          message: `Check-in validado nas 3 camadas (distância ${
+            (json as { distanceMeters?: number }).distanceMeters ?? 0
+          }m).`,
+        });
+        setQrToken("");
+        await refreshState();
+      }
+    } catch {
+      setFeedback({
+        variant: "danger",
+        title: "Erro de conexão",
+        message: "Não foi possível enviar o check-in. Verifique o Wi-Fi do Plenário.",
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleConfirmVote = async () => {
+    if (!pendingChoice || !snapshot.activeAgendaItem) return;
+    setBusy(true);
+    setFeedback(null);
+    try {
+      const res = await fetch("/api/plenario/vereador/vote", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          agendaItemId: snapshot.activeAgendaItem.id,
+          vote: pendingChoice,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setFeedback({
+          variant: "danger",
+          title: "Voto não registrado",
+          message: (json as { error?: string }).error ?? "Operação não permitida.",
+        });
+      } else {
+        setFeedback({
+          variant: "success",
+          title: isRectifying ? "Voto retificado (Art. 175)!" : "Voto registrado com sucesso!",
+          message: `Seu voto (${VOTE_CHOICE_LABELS[pendingChoice]}) foi gravado na Trilha de Auditoria.`,
+        });
+        setPendingChoice(null);
+        setIsRectifying(false);
+        await refreshState();
+      }
+    } catch {
+      setFeedback({
+        variant: "danger",
+        title: "Erro de conexão",
+        message: "Oscilação de rede detectada. Tente confirmar novamente.",
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const councilor = snapshot.councilor;
+  const session = snapshot.session;
+  const activeItem = snapshot.activeAgendaItem;
+  const myAttendance = snapshot.myAttendance;
+
+  const isPresident = councilor?.boardRole === "PRESIDENT";
+  const isPresent = myAttendance?.status === "PRESENT";
+  const isImpeded =
+    myAttendance?.status === "IMPEDED" || activeItem?.myVote?.vote === "IMPEDED";
+
+  const canVoteNormal =
+    Boolean(activeItem) &&
+    activeItem?.votingStatus === "VOTING_OPEN" &&
+    session?.currentPhase === "ORDEM_DO_DIA" &&
+    isPresent &&
+    !isImpeded &&
+    (!isPresident || activeItem.quorumType !== "SIMPLE_MAJORITY");
+
+  const canVoteTiebreak =
+    Boolean(activeItem) &&
+    isPresident &&
+    isPresent &&
+    !isImpeded &&
+    activeItem?.votingStatus === "VOTING_CLOSED" &&
+    activeItem?.result === "TIED" &&
+    !activeItem?.presidentVoted;
+
+  const showVotingPad =
+    (canVoteNormal && (!activeItem?.myVote || isRectifying)) || canVoteTiebreak;
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-4">
+      {/* Banner Offline / Reconexão Automática */}
+      {connectionState !== "connected" && (
+        <AlertBanner
+          variant={connectionState === "offline" ? "danger" : "warning"}
+          title={
+            connectionState === "offline"
+              ? "Sem conexão com a rede"
+              : "Reconectando ao Plenário em tempo real..."
+          }
+        >
+          {connectionState === "offline"
+            ? "Se o Wi-Fi do Plenário oscilar, reconecte-se ou solicite registro em contingência à Mesa Diretora."
+            : "Aguarde alguns segundos para sincronização automática via SSE."}
+        </AlertBanner>
+      )}
+
+      {/* Identificação do Parlamentar & Sessão */}
+      <Card>
+        <CardContent className="space-y-2 pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-bold uppercase text-ink-muted">
+                {snapshot.chamber.name}
+              </p>
+              <h1 className="text-xl font-extrabold text-civic-950">
+                {councilor ? councilor.parliamentaryName : "App do Vereador (PWA)"}
+              </h1>
+              {councilor && (
+                <p className="text-xs font-medium text-ink-muted">
+                  Partido: {councilor.party}
+                  {isPresident ? " • Presidente da Câmara" : ""}
+                  {councilor.isPartyLeader ? " • Líder Partidário (+1/3 tribuna)" : ""}
+                </p>
+              )}
+            </div>
+
+            <div className="flex flex-col items-end gap-1">
+              <Badge variant={connectionState === "connected" ? "green" : "yellow"}>
+                {connectionState === "connected" ? (
+                  <>
+                    <Radio className="h-3 w-3" aria-hidden="true" />
+                    Ao Vivo
+                  </>
+                ) : (
+                  <>
+                    <WifiOff className="h-3 w-3" aria-hidden="true" />
+                    Reconectando
+                  </>
+                )}
+              </Badge>
+              {myAttendance && (
+                <Badge variant={myAttendance.status === "PRESENT" ? "green" : "orange"}>
+                  {ATTENDANCE_STATUS_LABELS[myAttendance.status]}
+                </Badge>
+              )}
+            </div>
+          </div>
+
+          {session && (
+            <div className="rounded-lg bg-surface-muted px-3 py-2 text-xs">
+              <p className="font-bold text-ink">{session.title}</p>
+              <p className="text-ink-muted">
+                Status: {SESSION_STATUS_LABELS[session.status]} • Fase:{" "}
+                <strong>{SESSION_PHASE_LABELS[session.currentPhase]}</strong> • Quórum:{" "}
+                <strong>
+                  {snapshot.quorum.presentCount}/{snapshot.quorum.totalCouncilors}
+                </strong>
+              </p>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Navegação em 4 Abas com Botões Grandes de Alto Contraste */}
+      <div
+        role="tablist"
+        aria-label="Funcionalidades do Vereador"
+        className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+      >
+        {(
+          [
+            { id: "votacao", label: "Votação", icon: Vote },
+            { id: "presenca", label: "Presença QR", icon: QrCode },
+            { id: "pauta", label: "Ordem do Dia", icon: Gavel },
+            { id: "comissoes", label: "Comissões", icon: Users },
+          ] as const
+        ).map((tab) => {
+          const Icon = tab.icon;
+          const active = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setActiveTab(tab.id)}
+              className={`flex min-h-[52px] items-center justify-center gap-2 rounded-xl border px-3 py-2 text-sm font-bold transition-colors ${
+                active
+                  ? "border-civic-900 bg-civic-900 text-white shadow-sm"
+                  : "border-line bg-surface-elevated text-ink hover:bg-surface-muted"
+              }`}
+            >
+              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {feedback && (
+        <AlertBanner variant={feedback.variant} title={feedback.title}>
+          {feedback.message}
+        </AlertBanner>
+      )}
+
+      {/* ABA 1: VOTAÇÃO EM 2 TOQUES */}
+      {activeTab === "votacao" && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <Vote className="h-5 w-5 text-legislative-700" aria-hidden="true" />
+              Votação Nominal em 2 Toques
+            </CardTitle>
+            <CardDescription>
+              Toque na opção desejada e confirme no segundo toque (Art. 175 permite retificação apenas com votação aberta).
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {!activeItem ? (
+              <p className="text-sm text-ink-muted">
+                Nenhuma matéria ativa na Ordem do Dia no momento.
+              </p>
+            ) : (
+              <>
+                <div className="rounded-xl border border-line bg-surface-muted/60 p-4">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant="navy">{activeItem.proposition.protocolNumber}</Badge>
+                    <Badge variant="slate">
+                      {activeItem.turnNumber}º Turno • {QUORUM_TYPE_LABELS[activeItem.quorumType]}
+                    </Badge>
+                    <Badge
+                      variant={
+                        activeItem.votingStatus === "VOTING_OPEN"
+                          ? "green"
+                          : activeItem.result === "TIED"
+                            ? "orange"
+                            : "slate"
+                      }
+                    >
+                      {VOTING_STATUS_LABELS[activeItem.votingStatus]}
+                    </Badge>
+                  </div>
+                  <p className="mt-2 text-base font-bold text-ink">
+                    {activeItem.proposition.summary}
+                  </p>
+                  {activeItem.amendment && (
+                    <p className="mt-1 text-xs font-semibold text-amber-800">
+                      Emenda nº {activeItem.amendment.number} ({activeItem.amendment.type}):{" "}
+                      {activeItem.amendment.summary}
+                    </p>
+                  )}
+                </div>
+
+                {/* Bloqueios Regimentais Claros */}
+                {isImpeded && (
+                  <AlertBanner variant="warning" title="Impedimento Regimental (RI Art. 161)">
+                    Você está marcado como IMPEDIDO nesta deliberação. Sua presença conta para quórum, mas o voto é bloqueado.
+                  </AlertBanner>
+                )}
+
+                {!isPresent && !isImpeded && (
+                  <AlertBanner variant="warning" title="Presença não confirmada">
+                    Confirme sua presença na aba <strong>Presença QR</strong> antes de votar.
+                  </AlertBanner>
+                )}
+
+                {isPresident &&
+                  activeItem.quorumType === "SIMPLE_MAJORITY" &&
+                  activeItem.votingStatus === "VOTING_OPEN" && (
+                    <AlertBanner variant="info" title="Regra do Voto do Presidente (RI Art. 33)">
+                      Em matérias de Maioria Simples, o Presidente só vota caso haja empate após o encerramento da votação.
+                    </AlertBanner>
+                  )}
+
+                {canVoteTiebreak && (
+                  <AlertBanner variant="warning" title="Voto de Minerva Necessário (RI Art. 33)">
+                    A votação encerrou empatada ({activeItem.yesCount} x {activeItem.noCount}). Escolha SIM ou NÃO para desempatar.
+                  </AlertBanner>
+                )}
+
+                {/* Meu Voto Atual + Retificação Art. 175 */}
+                {activeItem.myVote && !isRectifying && (
+                  <div className="rounded-xl border-2 border-emerald-400 bg-emerald-50 p-4 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-sm font-bold text-emerald-950">
+                        Seu voto registrado:{" "}
+                        <strong className="text-lg">
+                          {VOTE_CHOICE_LABELS[activeItem.myVote.vote]}
+                        </strong>
+                      </span>
+                      <Badge variant="green">
+                        <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        Auditado
+                      </Badge>
+                    </div>
+                    <p className="font-mono text-[11px] break-all text-emerald-900">
+                      Recibo SHA-256: {activeItem.myVote.receiptHash.slice(0, 24)}…
+                    </p>
+                    {activeItem.votingStatus === "VOTING_OPEN" ? (
+                      <Button
+                        variant="outline"
+                        size="touch"
+                        className="w-full"
+                        onClick={() => {
+                          setIsRectifying(true);
+                          setPendingChoice(null);
+                        }}
+                      >
+                        Retificar Voto (Art. 175)
+                      </Button>
+                    ) : (
+                      <p className="text-xs font-semibold text-emerald-900">
+                        Votação encerrada — retificação bloqueada conforme RI Art. 175.
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {/* Teclado de 2 Toques */}
+                {showVotingPad && (
+                  <div className="space-y-3">
+                    {!pendingChoice ? (
+                      <div className="grid gap-3">
+                        <Button
+                          variant="success"
+                          size="touch"
+                          className="w-full text-xl"
+                          disabled={busy}
+                          onClick={() => setPendingChoice("YES")}
+                        >
+                          SIM (A Favor)
+                        </Button>
+                        <Button
+                          variant="danger"
+                          size="touch"
+                          className="w-full text-xl"
+                          disabled={busy}
+                          onClick={() => setPendingChoice("NO")}
+                        >
+                          NÃO (Contrário)
+                        </Button>
+                        {!canVoteTiebreak && (
+                          <Button
+                            variant="outline"
+                            size="touch"
+                            className="w-full text-lg"
+                            disabled={busy}
+                            onClick={() => setPendingChoice("ABSTAIN")}
+                          >
+                            ABSTENÇÃO
+                          </Button>
+                        )}
+                        {isRectifying && (
+                          <Button
+                            variant="ghost"
+                            size="md"
+                            onClick={() => setIsRectifying(false)}
+                          >
+                            Manter voto anterior
+                          </Button>
+                        )}
+                      </div>
+                    ) : (
+                      <div
+                        role="dialog"
+                        aria-label="Confirmação do segundo toque de voto"
+                        className="rounded-xl border-2 border-civic-900 bg-civic-50 p-4 space-y-3"
+                      >
+                        <p className="flex items-center gap-2 text-base font-extrabold text-civic-950">
+                          <AlertTriangle className="h-5 w-5 text-amber-700" aria-hidden="true" />
+                          2º Toque — Confirmar voto: {VOTE_CHOICE_LABELS[pendingChoice]}?
+                        </p>
+                        <p className="text-xs text-ink-muted">
+                          Matéria: {activeItem.proposition.protocolNumber}. O registro será gravado na Trilha de Auditoria Imutável.
+                        </p>
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          <Button
+                            variant="primary"
+                            size="touch"
+                            disabled={busy}
+                            onClick={() => void handleConfirmVote()}
+                          >
+                            {busy ? "Registrando..." : `Confirmar ${VOTE_CHOICE_LABELS[pendingChoice]}`}
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="touch"
+                            disabled={busy}
+                            onClick={() => setPendingChoice(null)}
+                          >
+                            Cancelar
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {activeItem.result && (
+                  <div className="rounded-lg border border-line bg-surface-muted px-3 py-2 text-center text-sm font-bold text-ink">
+                    Resultado: {VOTING_RESULT_LABELS[activeItem.result]} ({activeItem.yesCount} SIM •{" "}
+                    {activeItem.noCount} NÃO • {activeItem.abstainCount} ABST.)
+                  </div>
+                )}
+              </>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* ABA 2: PRESENÇA ANTIFRAUDE EM 3 CAMADAS */}
+      {activeTab === "presenca" && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <ShieldCheck className="h-5 w-5 text-civic-800" aria-hidden="true" />
+              Presença Antifraude (3 Camadas)
+            </CardTitle>
+            <CardDescription>
+              Validação simultânea de GPS (raio {snapshot.config.plenaryRadiusMeters}m), rede Wi-Fi do Plenário e QR Code rotativo do Painel TV.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {myAttendance?.status === "PRESENT" ? (
+              <AlertBanner variant="success" title="Presença já confirmada nesta sessão">
+                Método: {myAttendance.checkinMethod === "PWA_FULL_VERIFIED" ? "PWA 3 Camadas" : "Contingência da Mesa"}{" "}
+                • Registrada em {formatDateTimeBR(myAttendance.checkedInAt)}.
+              </AlertBanner>
+            ) : !session?.attendanceOpen ? (
+              <AlertBanner variant="info" title="Lista de presença fechada">
+                Aguarde a Mesa Diretora abrir a lista de presença e exibir o QR Code no Painel TV.
+              </AlertBanner>
+            ) : (
+              <form onSubmit={handleSubmitCheckin} className="space-y-4">
+                <div className="rounded-xl border border-line bg-surface-muted/60 p-3 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold uppercase text-ink">
+                      Camada 1 — Localização GPS
+                    </span>
+                    <Badge variant={latitude && longitude ? "green" : "slate"}>
+                      {latitude && longitude ? "Pronto" : "Pendente"}
+                    </Badge>
+                  </div>
+                  <p className="text-xs text-ink-muted">{gpsStatus}</p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="touch"
+                    className="w-full"
+                    onClick={handleCaptureGps}
+                  >
+                    <MapPin className="h-5 w-5" aria-hidden="true" />
+                    Capturar Localização GPS
+                  </Button>
+                </div>
+
+                <div className="rounded-xl border border-line bg-surface-muted/60 p-3 space-y-2">
+                  <label htmlFor="qr-token-input" className="block text-xs font-bold uppercase text-ink">
+                    Camada 3 — Código do Painel TV (QR ou Alfanumérico)
+                  </label>
+                  <input
+                    id="qr-token-input"
+                    type="text"
+                    required
+                    value={qrToken}
+                    onChange={(e) => setQrToken(e.target.value)}
+                    placeholder="Digite o código de 12 caracteres exibido na TV"
+                    className="min-h-[52px] w-full rounded-lg border border-line bg-surface-elevated px-3.5 py-2 font-mono text-base uppercase text-ink"
+                  />
+                  <p className="text-xs text-ink-muted">
+                    Camada 2 (Wi-Fi do Plenário) é validada automaticamente pelo servidor.
+                  </p>
+                </div>
+
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="touch"
+                  className="w-full"
+                  disabled={busy}
+                >
+                  {busy ? "Validando 3 camadas..." : "Confirmar Presença no Plenário"}
+                </Button>
+              </form>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* ABA 3: ORDEM DO DIA */}
+      {activeTab === "pauta" && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <ClipboardList className="h-5 w-5 text-civic-800" aria-hidden="true" />
+              Ordem do Dia e Pareceres
+            </CardTitle>
+            <CardDescription>
+              Proposições em pauta, textos integrais, pareceres das comissões e emendas vinculadas.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {snapshot.agendaItems.length === 0 ? (
+              <p className="text-sm text-ink-muted">Nenhum item na pauta desta sessão.</p>
+            ) : (
+              snapshot.agendaItems.map((item) => {
+                const isExpanded = expandedPropId === item.id;
+                return (
+                  <div
+                    key={item.id}
+                    className="rounded-xl border border-line bg-surface-elevated p-4 space-y-2"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Badge variant="navy">
+                          #{item.orderIndex} • {item.proposition.protocolNumber}
+                        </Badge>
+                        <Badge variant="slate">{QUORUM_TYPE_LABELS[item.quorumType]}</Badge>
+                      </div>
+                      <Badge
+                        variant={
+                          item.votingStatus === "VOTING_OPEN"
+                            ? "green"
+                            : item.votingStatus === "PROCLAIMED"
+                              ? "diamond"
+                              : "slate"
+                        }
+                      >
+                        {VOTING_STATUS_LABELS[item.votingStatus]}
+                      </Badge>
+                    </div>
+
+                    <p className="text-sm font-bold text-ink">{item.proposition.summary}</p>
+                    <p className="text-xs text-ink-muted">
+                      Autor: {item.proposition.authorName} • Pareceres:{" "}
+                      {item.committeeReviews.length} • Emendas: {item.amendments.length}
+                    </p>
+
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setExpandedPropId(isExpanded ? null : item.id)}
+                    >
+                      {isExpanded ? "Ocultar Detalhes" : "Ler Texto e Pareceres"}
+                    </Button>
+
+                    {isExpanded && (
+                      <div className="mt-2 space-y-3 border-t border-line pt-3 text-xs">
+                        <div>
+                          <p className="font-bold text-ink">Texto Integral / Ementa:</p>
+                          <p className="mt-1 whitespace-pre-line leading-relaxed text-ink-muted">
+                            {item.propositionFullText}
+                          </p>
+                        </div>
+
+                        {item.committeeReviews.length > 0 && (
+                          <div className="space-y-1.5">
+                            <p className="font-bold text-ink">Pareceres das Comissões:</p>
+                            {item.committeeReviews.map((rev) => (
+                              <div
+                                key={rev.id}
+                                className="rounded-lg bg-surface-muted p-2.5"
+                              >
+                                <p className="font-bold text-ink">
+                                  {rev.committeeCode} — {rev.opinionResult ?? rev.status}
+                                  {rev.rapporteurName ? ` (Rel. ${rev.rapporteurName})` : ""}
+                                </p>
+                                {rev.opinionText && (
+                                  <p className="mt-1 text-ink-muted">{rev.opinionText}</p>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        {item.amendments.length > 0 && (
+                          <div className="space-y-1.5">
+                            <p className="font-bold text-ink">Emendas:</p>
+                            {item.amendments.map((am) => (
+                              <div
+                                key={am.id}
+                                className="rounded-lg border border-amber-200 bg-amber-50 p-2.5"
+                              >
+                                <p className="font-bold text-amber-950">
+                                  Emenda nº {am.number} ({am.type}) — {am.authorName}
+                                </p>
+                                <p className="mt-1 text-amber-900">{am.summary}</p>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* ABA 4: MINHAS COMISSÕES */}
+      {activeTab === "comissoes" && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <Scale className="h-5 w-5 text-civic-800" aria-hidden="true" />
+              Minhas Comissões Permanentes
+            </CardTitle>
+            <CardDescription>
+              Proposições pendentes de parecer, prazos regimentais e controle de faltas (Art. 46).
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {snapshot.myCommittees.length === 0 ? (
+              <p className="text-sm text-ink-muted">
+                Você não integra comissões permanentes no momento (RI Art. 40 §2º aplica-se ao Presidente).
+              </p>
+            ) : (
+              snapshot.myCommittees.map((com) => (
+                <div
+                  key={com.committeeId}
+                  className="rounded-xl border border-line bg-surface-elevated p-4 space-y-3"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="text-sm font-extrabold text-civic-950">
+                        {com.committeeCode} — {com.committeeName}
+                      </p>
+                      <p className="text-xs text-ink-muted">
+                        Função: <strong>{com.memberRole}</strong> • Faltas consecutivas:{" "}
+                        {com.consecutiveAbsences}/{com.absenceAlertThresholdConsecutive} •
+                        Intercaladas: {com.intercalatedAbsences}/
+                        {com.absenceAlertThresholdIntercalated}
+                      </p>
+                    </div>
+                    <Badge variant={com.reviews.length > 0 ? "yellow" : "green"}>
+                      {com.reviews.length} pendente(s)
+                    </Badge>
+                  </div>
+
+                  {com.reviews.length === 0 ? (
+                    <p className="text-xs text-ink-muted">
+                      Nenhuma matéria pendente de parecer nesta comissão.
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      {com.reviews.map((rev) => (
+                        <div
+                          key={rev.reviewId}
+                          className="rounded-lg border border-line/70 bg-surface-muted/50 p-3 text-xs"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-1">
+                            <span className="font-bold text-ink">{rev.protocolNumber}</span>
+                            <div className="flex items-center gap-1">
+                              {rev.isRapporteur && (
+                                <Badge variant="navy">Você é Relator</Badge>
+                              )}
+                              <Badge variant={rev.status === "OVERDUE" ? "red" : "yellow"}>
+                                Prazo: {formatDateBR(rev.deadlineAt)}
+                              </Badge>
+                            </div>
+                          </div>
+                          <p className="mt-1 text-ink-muted">{rev.propositionSummary}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))
+            )}
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}

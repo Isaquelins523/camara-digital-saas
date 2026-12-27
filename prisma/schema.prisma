@@ -700,9 +700,12 @@ model Proposition {
   dispatchedAt             DateTime?
   readInExpedientAt        DateTime?
   approvedAt               DateTime?
+  autographNumber          String?
   autographSentAt          DateTime?
   sanctionDeadlineAt       DateTime?
   sanctionedOrVetoedAt     DateTime?
+  vetoReason               String?           @db.Text
+  vetoJudgmentDeadlineAt   DateTime?
   lawNumber                String?
   publishedAt              DateTime?
   createdAt                DateTime          @default(now())
@@ -830,9 +833,11 @@ model LegislativeSession {
   qrSecret                String?
   currentQrCode           String?
   currentQrExpiresAt      DateTime?
-  tribuneSpeakerId        String?
-  tribuneSpeaker          CouncilorProfile? @relation("TribuneSpeaker", fields: [tribuneSpeakerId], references: [id], onDelete: SetNull)
-  tribuneStartedAt        DateTime?
+  tribuneSpeakerId           String?
+  tribuneSpeaker             CouncilorProfile? @relation("TribuneSpeaker", fields: [tribuneSpeakerId], references: [id], onDelete: SetNull)
+  tribuneSpeechType          String?
+  tribuneLeaderBonusApplied  Boolean           @default(false)
+  tribuneStartedAt           DateTime?
   tribuneDurationSeconds  Int?
   tribuneRemainingSeconds Int?
   tribuneRunning          Boolean           @default(false)
@@ -1090,6 +1095,7 @@ model Contract {
   updatedAt              DateTime       @updatedAt
 
   expenses Expense[]
+  fuelLogs FuelLog[]
 
   @@unique([chamberId, contractNumber, year])
   @@index([chamberId, year, status])
@@ -1425,6 +1431,8 @@ model FuelLog {
   vehicle              Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
   driverId             String
   driver               Driver   @relation(fields: [driverId], references: [id], onDelete: Restrict)
+  contractId           String?
+  contract             Contract? @relation(fields: [contractId], references: [id], onDelete: SetNull)
   requisitionNumber    String
   stationName          String
   fuelType             FuelType
@@ -1447,6 +1455,7 @@ model FuelLog {
 
   @@unique([chamberId, requisitionNumber])
   @@index([chamberId, vehicleId, fueledAt])
+  @@index([chamberId, contractId])
   @@index([chamberId, hasAnomaly])
 }
 
