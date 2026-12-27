@@ -38,13 +38,32 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-camara}:${POSTGRES_PASSWORD}@camara-postgres:5432/${POSTGRES_DB:-camara_digital}?schema=public
       AUTH_SECRET: ${AUTH_SECRET:?Defina AUTH_SECRET (min 32 chars) no .env de produção}
       DEFAULT_CHAMBER_SLUG: ${DEFAULT_CHAMBER_SLUG:-angical-pi}
-      APP_BASE_DOMAIN: ${APP_BASE_DOMAIN:-}
-      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-https://camara.seudominio.com.br}
+      APP_BASE_DOMAIN: ${APP_BASE_DOMAIN:-camara.fibran1.tech}
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-https://camara.fibran1.tech}
     networks:
       - camara_internal
       - caddy_shared
     expose:
       - "3000"
+
+  # Utilitário sob demanda para rodar prisma db push e seed sem inchar camara-web
+  # Uso: docker compose --profile tools --env-file .env -f infra/docker-compose.prod.yml run --rm camara-tools sh -c "npx prisma db push && npx tsx prisma/seed.ts"
+  camara-tools:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+      target: builder
+    profiles: ["tools"]
+    depends_on:
+      camara-postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER:-camara}:${POSTGRES_PASSWORD}@camara-postgres:5432/${POSTGRES_DB:-camara_digital}?schema=public
+      AUTH_SECRET: ${AUTH_SECRET:?Defina AUTH_SECRET (min 32 chars) no .env de produção}
+      DEFAULT_CHAMBER_SLUG: ${DEFAULT_CHAMBER_SLUG:-angical-pi}
+    networks:
+      - camara_internal
 
 volumes:
   camara_pg_prod_data:
@@ -55,4 +74,4 @@ networks:
     internal: true
   caddy_shared:
     external: true
-    name: ${CADDY_NETWORK:-fibran1_default}
+    name: ${CADDY_NETWORK:-fibran1-prod_fibran1_internal}

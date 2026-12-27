@@ -1,24 +1,28 @@
-# Adicione este bloco ao Caddyfile do container fibran1-caddy
-# Suporta domínio principal e subdomínios multi-câmara (ex.: angical.camaradigital.gov.br)
+# Bloco para adicionar ao Caddyfile do container fibran1-caddy (/opt/fibran1/infra/Caddyfile)
+# Nota: Caddy padrão (HTTP-01 Let's Encrypt) exige domínios explícitos (sem wildcard *.)
+# Para adicionar novas Câmaras com subdomínio próprio no futuro, basta listar separando por vírgula:
+# ex.: camara.fibran1.tech, angical.seudominio.com.br { ... }
 
-camara.seudominio.com.br, *.camara.seudominio.com.br {
-    encode zstd gzip
+camara.fibran1.tech {
+	encode zstd gzip
 
-    reverse_proxy camara-web:3000 {
-        # Necessário para SSE / WebSocket em tempo real (Plenário ao Vivo)
-        flush_interval -1
+	reverse_proxy camara-web:3000 {
+		# Necessário para SSE / WebSocket em tempo real (Plenário ao Vivo)
+		flush_interval -1
 
-        # Preserva host original (multi-tenant) e IP real (validação Wi-Fi do Plenário)
-        header_up Host {host}
-        header_up X-Forwarded-Host {host}
-        header_up X-Real-IP {remote_host}
-        header_up X-Forwarded-For {remote_host}
-        header_up X-Forwarded-Proto {scheme}
-    }
+		# Preserva host original (multi-tenant) e IP real (validação Wi-Fi do Plenário)
+		header_up Host {host}
+		header_up X-Forwarded-Host {host}
+		header_up X-Real-IP {remote_host}
+		header_up X-Forwarded-For {remote_host}
+		header_up X-Forwarded-Proto {scheme}
+	}
 
-    header {
-        X-Content-Type-Options nosniff
-        X-Frame-Options SAMEORIGIN
-        Referrer-Policy strict-origin-when-cross-origin
-    }
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		-Server
+	}
 }
