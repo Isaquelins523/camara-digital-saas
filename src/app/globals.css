@@ -32,7 +32,7 @@ body {
     radial-gradient(circle at 12% 18%, rgba(5, 150, 105, 0.24) 0%, transparent 42%),
     radial-gradient(circle at 86% 14%, rgba(2, 132, 199, 0.22) 0%, transparent 38%),
     radial-gradient(circle at 60% 90%, rgba(30, 64, 175, 0.26) 0%, transparent 48%),
-    linear-gradient(135deg, #071528 0%, #0f2a4a 52%, #103258 100%);
+    linear-gradient(135deg, #071528 0%, #0f2a4a 52%, #0c3348 100%);
 }
 
 .bg-civic-grid {
@@ -42,13 +42,127 @@ body {
   background-size: 32px 32px;
 }
 
-/* Barra rolável limpa no mobile para abas e filtros horizontais */
+/* Keyframes sutis de movimento institucional (GPU-friendly, 100% offline-safe) */
+@keyframes ambientFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(18px, -16px, 0) scale(1.06);
+  }
+}
+
+@keyframes ambientFloatReverse {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-16px, 14px, 0) scale(0.96);
+  }
+}
+
+@keyframes ctaShimmer {
+  0% {
+    transform: translateX(-140%) skewX(-20deg);
+  }
+  100% {
+    transform: translateX(260%) skewX(-20deg);
+  }
+}
+
+.animate-ambient-float {
+  animation: ambientFloat 14s ease-in-out infinite;
+}
+
+.animate-ambient-float-slow {
+  animation: ambientFloatReverse 18s ease-in-out infinite;
+}
+
+.cta-shimmer-effect {
+  position: relative;
+  overflow: hidden;
+}
+
+.cta-shimmer-effect::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.28),
+    transparent
+  );
+  transform: translateX(-140%) skewX(-20deg);
+  animation: ctaShimmer 4.5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* Motor de Scroll Reveal */
+.reveal-hidden {
+  opacity: 0;
+  will-change: opacity, transform;
+  transition:
+    opacity 650ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reveal-fade-up {
+  transform: translate3d(0, 22px, 0);
+}
+
+.reveal-fade-left {
+  transform: translate3d(-24px, 0, 0);
+}
+
+.reveal-fade-right {
+  transform: translate3d(24px, 0, 0);
+}
+
+.reveal-scale-in {
+  transform: scale(0.96);
+}
+
+.reveal-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition:
+    opacity 650ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Barra rolável limpa no mobile para abas, carrosséis e filtros horizontais */
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
 .no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+/* Respeito integral à acessibilidade de movimento reduzido (WCAG 2.3.3) */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-ambient-float,
+  .animate-ambient-float-slow,
+  .cta-shimmer-effect::after {
+    animation: none !important;
+  }
+  .reveal-hidden,
+  .reveal-visible,
+  .reveal-fade-up,
+  .reveal-fade-left,
+  .reveal-fade-right,
+  .reveal-scale-in {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
 }
 
 /* WCAG 2.1 AA — Alto Contraste Institucional (sem widgets flutuantes) */
@@ -59,6 +173,11 @@ html[data-contrast="high"] {
   --color-ink: #ffffff;
   --color-ink-muted: #fde047;
   --color-line: #facc15;
+}
+
+html[data-contrast="high"] .ambient-orb,
+html[data-contrast="high"] .cta-shimmer-effect::after {
+  display: none !important;
 }
 
 html[data-contrast="high"] body,
