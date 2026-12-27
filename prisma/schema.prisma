@@ -1,0 +1,1470 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================================
+// ENUMS — RBAC, REGIMENTO INTERNO, PNTP 2026, PATRIMÔNIO & FROTA
+// ============================================================================
+
+enum UserRole {
+  SUPER_ADMIN
+  CHAMBER_ADMIN
+  PRESIDENT
+  BOARD_MEMBER
+  COUNCILOR
+  LEGISLATIVE_SECRETARY
+  LEGAL_COUNSEL
+  INTERNAL_CONTROL
+  TRANSPARENCY_EDITOR
+  ASSET_FLEET_MANAGER
+}
+
+enum BoardRole {
+  NONE
+  PRESIDENT
+  FIRST_VICE_PRESIDENT
+  SECOND_VICE_PRESIDENT
+  FIRST_SECRETARY
+  SECOND_SECRETARY
+}
+
+enum CommitteeType {
+  PERMANENT
+  TEMPORARY
+  CPI
+  PROCESSANTE
+}
+
+enum CommitteeMemberRole {
+  PRESIDENT
+  RAPPORTEUR
+  MEMBER
+}
+
+enum PropositionType {
+  PL_EXECUTIVE
+  PL_LEGISLATIVE
+  PLC
+  EMENDA_LOM
+  DECRETO_LEGISLATIVO
+  RESOLUCAO
+  INDICACAO
+  REQUERIMENTO
+  MOCAO
+  VETO
+  CONTAS_PREFEITO
+  OFICIO
+}
+
+enum PropositionOrigin {
+  EXECUTIVE
+  LEGISLATIVE
+  BOARD
+  COMMITTEE
+  POPULAR
+  TCE
+}
+
+enum TramitationRegime {
+  ORDINARY
+  PRIORITY
+  URGENCY_SIMPLE
+  URGENCY_SPECIAL
+}
+
+enum QuorumType {
+  SIMPLE_MAJORITY
+  ABSOLUTE_MAJORITY
+  TWO_THIRDS
+}
+
+enum PropositionStatus {
+  PROTOCOLLED
+  TRIAGE
+  AWAITING_DISPATCH
+  READ_IN_EXPEDIENT
+  IN_COMMITTEES
+  READY_FOR_AGENDA
+  IN_AGENDA
+  APPROVED_FIRST_TURN
+  APPROVED
+  REJECTED
+  ARCHIVED_UNCONSTITUTIONAL
+  SENT_FOR_SANCTION
+  SANCTIONED
+  PROMULGATED
+  VETOED_PARTIAL
+  VETOED_TOTAL
+  VETO_UPHELD
+  VETO_OVERTURNED
+  WITHDRAWN
+}
+
+enum CommitteeReviewStatus {
+  PENDING
+  IN_ANALYSIS
+  VIEW_REQUESTED
+  OVERDUE
+  AVOCATED
+  CONCLUDED
+  DISPENSED_BY_PLENARY
+}
+
+enum CommitteeOpinionResult {
+  FAVORABLE
+  FAVORABLE_WITH_AMENDMENT
+  CONTRARY
+  UNCONSTITUTIONAL_UNANIMOUS
+}
+
+enum CommitteeVoteChoice {
+  FAVORABLE
+  CONTRARY
+  FAVORABLE_WITH_AMENDMENT
+  SEPARATE_VOTE
+  ABSTENTION
+}
+
+enum AmendmentType {
+  SUPPRESSIVE
+  MODIFICATIVE
+  ADDITIVE
+  SUBSTITUTIVE
+}
+
+enum AmendmentStatus {
+  PROTOCOLLED
+  IN_COMMITTEE
+  APPROVED
+  REJECTED
+  WITHDRAWN
+}
+
+enum SessionType {
+  ORDINARY
+  EXTRAORDINARY
+  SOLEMN
+  SPECIAL
+}
+
+enum SessionStatus {
+  SCHEDULED
+  OPEN
+  IN_EXPEDIENT
+  IN_ORDER_OF_DAY
+  IN_FINAL_REMARKS
+  SUSPENDED
+  CLOSED
+}
+
+enum SessionPhase {
+  PEQUENO_EXPEDIENTE
+  GRANDE_EXPEDIENTE
+  ORDEM_DO_DIA
+  CONSIDERACOES_FINAIS
+}
+
+enum TvDisplayMode {
+  IDLE
+  QUORUM
+  DISCUSSION
+  VOTING
+  RESULT
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  JUSTIFIED_ABSENCE
+  IMPEDED
+}
+
+enum CheckinMethod {
+  PWA_FULL_VERIFIED
+  BOARD_CONTINGENCY
+}
+
+enum AgendaDiscussionType {
+  EXPEDIENT_READING
+  SINGLE_DISCUSSION
+  FIRST_DISCUSSION
+  SECOND_DISCUSSION
+  VETO_APPRECIATION
+  URGENCY_DISPENSATION
+}
+
+enum AgendaVotingStatus {
+  PENDING
+  IN_DISCUSSION
+  VOTING_OPEN
+  VOTING_CLOSED
+  PROCLAIMED
+  POSTPONED
+  WITHDRAWN
+}
+
+enum VotingResult {
+  APPROVED
+  REJECTED
+  TIED
+  POSTPONED
+}
+
+enum PlenaryVoteChoice {
+  YES
+  NO
+  ABSTAIN
+  IMPEDED
+}
+
+enum VoteOrigin {
+  PWA
+  BOARD_CONTINGENCY
+}
+
+enum MinutesStatus {
+  DRAFT
+  UNDER_REVIEW
+  FINALIZED_PUBLISHED
+}
+
+enum PntpLevel {
+  ESSENTIAL
+  MANDATORY
+  RECOMMENDED
+}
+
+enum AlertSeverity {
+  GREEN
+  YELLOW
+  ORANGE
+  RED
+}
+
+enum AlertSourceType {
+  PNTP_CRITERION
+  COMMITTEE_DEADLINE
+  SANCTION_VETO
+  FUEL_ANOMALY
+  ASSET_INVENTORY
+}
+
+enum NotificationChannel {
+  PANEL
+  EMAIL
+  WHATSAPP
+}
+
+enum ProcurementModality {
+  PREGAO_ELETRONICO
+  DISPENSA
+  INEXIGIBILIDADE
+  CONCORRENCIA
+  CONVITE
+}
+
+enum ProcurementStatus {
+  OPEN
+  HOMOLOGATED
+  DESERTED
+  REVOKED
+  CONCLUDED
+}
+
+enum ContractStatus {
+  ACTIVE
+  EXPIRED
+  TERMINATED
+  ADDENDUM
+}
+
+enum ExpenseStatus {
+  EMPENHADO
+  LIQUIDADO
+  PAGO
+  ANULADO
+}
+
+enum FiscalReportType {
+  RGF
+  BALANCO_ANUAL
+  PCA
+  RELATORIO_GESTAO
+  PARECER_TCE_CONTAS
+}
+
+enum StaffBondType {
+  VEREADOR
+  EFETIVO
+  COMISSIONADO
+  ESTAGIARIO
+  TERCEIRIZADO
+}
+
+enum LegislativeActType {
+  LEI_ORGANICA
+  REGIMENTO_INTERNO
+  LEI_ORDINARIA
+  LEI_COMPLEMENTAR
+  DECRETO_LEGISLATIVO
+  RESOLUCAO
+  ATO_MESA
+  JULGAMENTO_CONTAS
+}
+
+enum EsicStatus {
+  OPEN
+  IN_PROGRESS
+  ANSWERED
+  EXTENDED
+  APPEALED
+  CLOSED
+}
+
+enum OmbudsmanType {
+  RECLAMACAO
+  SUGESTAO
+  ELOGIO
+  DENUNCIA
+  SOLICITACAO
+}
+
+enum OmbudsmanStatus {
+  RECEIVED
+  IN_ANALYSIS
+  RESPONDED
+  ARCHIVED
+}
+
+enum AssetCategory {
+  INFORMATICA
+  MOBILIARIO
+  AUDIOVISUAL
+  VEICULO
+  IMOVEL
+  EQUIPAMENTO
+}
+
+enum AssetType {
+  MOVEL
+  IMOVEL
+}
+
+enum AssetCondition {
+  OTIMO
+  BOM
+  REGULAR
+  INSERVIVEL
+  BAIXADO
+}
+
+enum InventoryStatus {
+  OPEN
+  CONCLUDED
+}
+
+enum FuelType {
+  GASOLINA
+  ETANOL
+  DIESEL
+  FLEX
+}
+
+enum VehicleStatus {
+  ACTIVE
+  MAINTENANCE
+  INACTIVE
+}
+
+enum FuelAlertType {
+  OVER_TANK_CAPACITY
+  OUT_OF_RANGE_KML
+  ODOMETER_ROLLBACK
+  WEEKEND_FUELING
+  MULTIPLE_DAILY_FUELING
+  MONTHLY_QUOTA_EXCEEDED
+}
+
+// ============================================================================
+// 1. MULTI-TENANT CORE — CÂMARA & REGIMENTO INTERNO CONFIGURÁVEL
+// ============================================================================
+
+model Chamber {
+  id                     String   @id @default(cuid())
+  slug                   String   @unique
+  customDomain           String?  @unique
+  name                   String
+  officialName           String
+  cnpj                   String
+  municipality           String
+  state                  String   @db.VarChar(2)
+  address                String
+  phone                  String
+  email                  String
+  websiteUrl             String?
+  radarUrl               String   @default("https://radardatransparencia.atricon.org.br/")
+  logoUrl                String?
+  primaryColor           String   @default("#0f2a4a")
+  secondaryColor         String   @default("#047857")
+  accentColor            String   @default("#b45309")
+  youtubeChannelUrl      String?
+  dpoName                String
+  dpoEmail               String
+  dpoPhone               String?
+  privacyPolicyUpdatedAt DateTime @default(now())
+  isActive               Boolean  @default(true)
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  regimentConfig          ChamberRegimentConfig?
+  users                   User[]
+  councilorProfiles       CouncilorProfile[]
+  userSessions            UserSession[]
+  auditLogs               AuditLog[]
+  committees              Committee[]
+  committeeMembers        CommitteeMember[]
+  propositions            Proposition[]
+  propositionMovements    PropositionMovement[]
+  committeeReviews        CommitteeReview[]
+  committeeMemberVotes    CommitteeMemberVote[]
+  amendments              Amendment[]
+  legislativeSessions     LegislativeSession[]
+  sessionAttendances      SessionAttendance[]
+  sessionAgendaItems      SessionAgendaItem[]
+  plenaryVotes            PlenaryVote[]
+  sessionMinutes          SessionMinutes[]
+  pntpCriteria            PntpCriterion[]
+  nonOccurrenceDeclarations NonOccurrenceDeclaration[]
+  pntpAlerts              PntpAlertNotification[]
+  duodecimoRevenues       DuodecimoRevenue[]
+  procurements            Procurement[]
+  contracts               Contract[]
+  expenses                Expense[]
+  fiscalReports           FiscalReport[]
+  staffPayrolls           StaffPayroll[]
+  dailyAllowances         DailyAllowance[]
+  legislativeActs         LegislativeAct[]
+  esicRequests            EsicRequest[]
+  ombudsmanManifestations OmbudsmanManifestation[]
+  satisfactionSurveys     SatisfactionSurvey[]
+  assets                  Asset[]
+  assetTransfers          AssetTransfer[]
+  inventoryCampaigns      InventoryCampaign[]
+  inventoryCheckItems     InventoryCheckItem[]
+  vehicles                Vehicle[]
+  drivers                 Driver[]
+  fuelLogs                FuelLog[]
+  fuelAlerts              FuelAlert[]
+}
+
+model ChamberRegimentConfig {
+  id        String  @id @default(cuid())
+  chamberId String  @unique
+  chamber   Chamber @relation(fields: [chamberId], references: [id], onDelete: Cascade)
+
+  // Estrutura e Composição (Preset: Angical do Piauí-PI — Res. 03/2012 & LOM 2012)
+  councilorsCount                      Int     @default(9)
+  maxCommitteesPerCouncilor            Int     @default(2)
+  presidentCanJoinCommittee            Boolean @default(false)
+  committeeAbsenceDismissalConsecutive Int     @default(3)
+  committeeAbsenceDismissalIntercalated Int    @default(5)
+
+  // Sessões Ordinárias (5 = Sexta-feira às 19:00, máx 180 min)
+  sessionDayOfWeek            Int    @default(5)
+  sessionStartTime            String @default("19:00")
+  sessionMaxDurationMinutes   Int    @default(180)
+  minSessionsPerMonth         Int    @default(4)
+  pequenoExpedienteMinutes    Int    @default(30)
+  grandeExpedienteMinutes     Int    @default(45)
+  ordemDoDiaMinutes           Int    @default(60)
+  consideracoesFinaisMinutes  Int    @default(45)
+  legislativePeriodsJson      Json
+
+  // Prazos Regimentais e Legais
+  protocolAdvanceHours            Int @default(48)
+  agendaDeliveryAdvanceHours      Int @default(24)
+  committeeDeadlineOrdinaryDays   Int @default(10)
+  committeeDeadlineUrgencyDays    Int @default(5)
+  committeeDeadlineSpecialDays    Int @default(20)
+  committeeViewRequestDays        Int @default(3)
+  committeeAvocationHours         Int @default(48)
+  lomAmendmentIntersticeDays      Int @default(10)
+  autographDeadlineBusinessDays   Int @default(10)
+  sanctionVetoDeadlineBusinessDays Int @default(15)
+  vetoJudgmentDeadlineDays        Int @default(30)
+  mayorAccountsDeadlineDays       Int @default(90)
+  officialGazetteDeadlineDays     Int @default(10)
+  duodecimoDueDay                 Int @default(20)
+
+  // Quóruns e Cronômetro Oficial da Tribuna
+  quorumOpeningNumerator   Int  @default(1)
+  quorumOpeningDenominator Int  @default(3)
+  tribuneTimesJson         Json
+
+  // Presença Antifraude do Plenário (GPS + Wi-Fi + QR Rotativo)
+  plenaryLatitude     Float    @default(-5.8266)
+  plenaryLongitude    Float    @default(-42.7397)
+  plenaryRadiusMeters Int      @default(150)
+  plenaryWifiCidrs    String[] @default(["127.0.0.1/32", "::1/128", "192.168.10.0/24"])
+  qrRotationSeconds   Int      @default(60)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ============================================================================
+// 2. AUTENTICAÇÃO, RBAC, VEREADORES & TRILHA DE AUDITORIA IMUTÁVEL
+// ============================================================================
+
+model User {
+  id           String    @id @default(cuid())
+  chamberId    String
+  chamber      Chamber   @relation(fields: [chamberId], references: [id], onDelete: Cascade)
+  name         String
+  email        String
+  passwordHash String
+  pinHash      String?
+  cpfMasked    String?
+  phone        String?
+  role         UserRole
+  avatarUrl    String?
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  councilorProfile          CouncilorProfile?
+  sessions                  UserSession[]
+  auditLogs                 AuditLog[]
+  propositionMovements      PropositionMovement[]
+  recordedAttendances       SessionAttendance[]     @relation("AttendanceRecordedBy")
+  finalizedMinutes          SessionMinutes[]        @relation("MinutesFinalizedBy")
+  nonOccurrenceDeclarations NonOccurrenceDeclaration[]
+  assetTransfersRecorded    AssetTransfer[]         @relation("AssetTransferRecordedBy")
+  inventoryCampaigns        InventoryCampaign[]     @relation("InventoryResponsible")
+  inventoryChecks           InventoryCheckItem[]    @relation("InventoryCheckedBy")
+  authorizedFuelLogs        FuelLog[]               @relation("FuelAuthorizedBy")
+
+  @@unique([chamberId, email])
+  @@index([chamberId, role])
+}
+
+model CouncilorProfile {
+  id                String    @id @default(cuid())
+  chamberId         String
+  chamber           Chamber   @relation(fields: [chamberId], references: [id], onDelete: Cascade)
+  userId            String    @unique
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parliamentaryName String
+  party             String
+  legislature       String    @default("2025-2028")
+  boardRole         BoardRole @default(NONE)
+  isPartyLeader     Boolean   @default(false)
+  biography         String?   @db.Text
+  photoUrl          String?
+  emailPublic       String?
+  phonePublic       String?
+  mandateStart      DateTime
+  mandateEnd        DateTime
+  isActive          Boolean   @default(true)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  committeeMemberships   CommitteeMember[]
+  authoredPropositions   Proposition[]         @relation("PropositionAuthor")
+  rapporteurReviews      CommitteeReview[]     @relation("ReviewRapporteur")
+  viewRequestedReviews   CommitteeReview[]     @relation("ReviewViewRequester")
+  avocatedReviews        CommitteeReview[]     @relation("ReviewAvocator")
+  committeeVotes         CommitteeMemberVote[]
+  authoredAmendments     Amendment[]
+  sessionAttendances     SessionAttendance[]
+  plenaryVotes           PlenaryVote[]
+  tribuneSessions        LegislativeSession[]  @relation("TribuneSpeaker")
+
+  @@index([chamberId, isActive])
+  @@index([chamberId, boardRole])
+}
+
+model UserSession {
+  id        String    @id @default(cuid())
+  chamberId String
+  chamber   Chamber   @relation(fields: [chamberId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  ipAddress String?
+  userAgent String?
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([chamberId, userId])
+  @@index([expiresAt])
+}
+
+model AuditLog {
+  id          String    @id @default(cuid())
+  chamberId   String
+  chamber     Chamber   @relation(fields: [chamberId], references: [id], onDelete: Cascade)
+  userId      String?
+  user        User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userRole    UserRole?
+  action      String
+  entityType  String
+  entityId    String
+  ipAddress   String?
+  userAgent   String?
+  contextJson Json?
+  payloadJson Json?
+  createdAt   DateTime  @default(now())
+
+  @@index([chamberId, createdAt])
+  @@index([chamberId, entityType, entityId])
+  @@index([chamberId, action])
+}
+
+// ============================================================================
+// 3. MÓDULO LEGISLATIVO — COMISSÕES, PROTOCOLO, TRAMITAÇÃO & EMENDAS
+// ============================================================================
+
+model Committee {
+  id               String        @id @default(cuid())
+  chamberId        String
+  chamber          Chamber       @relation(fields: [chamberId], references: [id], onDelete: Cascade)
+  code             String
+  name             String
+  description      String?       @db.Text
+  type             CommitteeType @default(PERMANENT)
+  orderIndex       Int           @default(1)
+  isMandatoryFirst Boolean       @default(false)
+  isActive         Boolean       @default(true)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  members CommitteeMember[]
+  reviews CommitteeReview[]
+
+  @@unique([chamberId, code])
+  @@index([chamberId, type, isActive])
+}
+
+model CommitteeMember {
+  id                   String              @id @default(cuid())
+  chamberId            String
+  chamber              Chamber             @relation(fields: [chamberId], references: [id], onDelete: Cascade)
+  committeeId          String
+  committee            Committee           @relation(fields: [committeeId], references: [id], onDelete: Cascade)
+  councilorId          String
+  councilor            CouncilorProfile    @relation(fields: [councilorId], references: [id], onDelete: Cascade)
+  role                 CommitteeMemberRole @default(MEMBER)
+  consecutiveAbsences  Int                 @default(0)
+  intercalatedAbsences Int                 @default(0)
+  startDate            DateTime            @default(now())
+  endDate              DateTime?
+  isActive             Boolean             @default(true)
+
+  @@unique([committeeId, councilorId])
+  @@index([chamberId, councilorId])
+}
+
+model Proposition {
+  id                       String            @id @default(cuid())
+  chamberId                String
+  chamber                  Chamber           @relation(fields: [chamberId], references: [id], onDelete: Cascade)
+  protocolNumber           String
+  number                   Int
+  year                     Int
+  type                     PropositionType
+  origin                   PropositionOrigin
+  authorCouncilorId        String?
+  authorCouncilor          CouncilorProfile? @relation("PropositionAuthor", fields: [authorCouncilorId], references: [id], onDelete: SetNull)
+  authorName               String
+  summary                  String            @db.Text
+  fullText                 String            @db.Text
+  attachmentUrl            String?
+  regime                   TramitationRegime @default(ORDINARY)
+  quorumType               QuorumType        @default(SIMPLE_MAJORITY)
+  requiredTurns            Int               @default(2)
+  completedTurns           Int               @default(0)
+  requiresCommitteeOpinion Boolean           @default(true)
+  status                   PropositionStatus @default(PROTOCOLLED)
+  agendaLockBypassed       Boolean           @default(false)
+  agendaLockBypassReason   String?           @db.Text
+  agendaLockBypassAuditId  String?
+  protocolledAt            DateTime          @default(now())
+  dispatchedAt             DateTime?
+  readInExpedientAt        DateTime?
+  approvedAt               DateTime?
+  autographSentAt          DateTime?
+  sanctionDeadlineAt       DateTime?
+  sanctionedOrVetoedAt     DateTime?
+  lawNumber                String?
+  publishedAt              DateTime?
+  createdAt                DateTime          @default(now())
+  updatedAt                DateTime          @updatedAt
+
+  movements        PropositionMovement[]
+  committeeReviews CommitteeReview[]
+  amendments       Amendment[]
+  agendaItems      SessionAgendaItem[]
+  legislativeActs  LegislativeAct[]
+
+  @@unique([chamberId, protocolNumber])
+  @@unique([chamberId, type, number, year])
+  @@index([chamberId, status, year])
+  @@index([chamberId, authorCouncilorId])
+}
+
+model PropositionMovement {
+  id            String             @id @default(cuid())
+  chamberId     String
+  chamber       Chamber            @relation(fields: [chamberId], references: [id], onDelete: Cascade)
+  propositionId String
+  proposition   Proposition        @relation(fields: [propositionId], references: [id], onDelete: Cascade)
+  fromStatus    PropositionStatus?
+  toStatus      PropositionStatus
+  stage         String
+  description   String             @db.Text
+  actorUserId   String?
+  actorUser     User?              @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+  createdAt     DateTime           @default(now())
+
+  @@index([chamberId, propositionId, createdAt])
+}
+
+model CommitteeReview {
+  id                String                  @id @default(cuid())
+  chamberId         String
+  chamber           Chamber                 @relation(fields: [chamberId], references: [id], onDelete: Cascade)
+  propositionId     String
+  proposition       Proposition             @relation(fields: [propositionId], references: [id], onDelete: Cascade)
+  committeeId       String
+  committee         Committee               @relation(fields: [committeeId], references: [id], onDelete: Cascade)
+  rapporteurId      String?
+  rapporteur        CouncilorProfile?       @relation("ReviewRapporteur", fields: [rapporteurId], references: [id], onDelete: SetNull)
+  assignedAt        DateTime                @default(now())
+  deadlineAt        DateTime
+  viewRequestedById String?
+  viewRequestedBy   CouncilorProfile?       @relation("ReviewViewRequester", fields: [viewRequestedById], references: [id], onDelete: SetNull)
+  viewDeadlineAt    DateTime?
+  avocatedAt        DateTime?
+  avocatedById      String?
+  avocatedBy        CouncilorProfile?       @relation("ReviewAvocator", fields: [avocatedById], references: [id], onDelete: SetNull)
+  status            CommitteeReviewStatus   @default(PENDING)
+  opinionResult     CommitteeOpinionResult?
+  opinionText       String?                 @db.Text
+  opinionPdfUrl     String?
+  concludedAt       DateTime?
+  createdAt         DateTime                @default(now())
+  updatedAt         DateTime                @updatedAt
+
+  memberVotes CommitteeMemberVote[]
+
+  @@unique([propositionId, committeeId])
+  @@index([chamberId, status, deadlineAt])
+  @@index([chamberId, committeeId])
+}
+
+model CommitteeMemberVote {
+  id            String              @id @default(cuid())
+  chamberId     String
+  chamber       Chamber             @relation(fields: [chamberId], references: [id], onDelete: Cascade)
+  reviewId      String
+  review        CommitteeReview     @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  councilorId   String
+  councilor     CouncilorProfile    @relation(fields: [councilorId], references: [id], onDelete: Cascade)
+  vote          CommitteeVoteChoice
+  justification String              @db.Text
+  votedAt       DateTime            @default(now())
+
+  @@unique([reviewId, councilorId])
+  @@index([chamberId, councilorId])
+}
+
+model Amendment {
+  id                String           @id @default(cuid())
+  chamberId         String
+  chamber           Chamber          @relation(fields: [chamberId], references: [id], onDelete: Cascade)
+  propositionId     String
+  proposition       Proposition      @relation(fields: [propositionId], references: [id], onDelete: Cascade)
+  number            Int
+  type              AmendmentType
+  authorCouncilorId String
+  authorCouncilor   CouncilorProfile @relation(fields: [authorCouncilorId], references: [id], onDelete: Cascade)
+  summary           String           @db.Text
+  text              String           @db.Text
+  status            AmendmentStatus  @default(PROTOCOLLED)
+  createdAt         DateTime         @default(now())
+
+  agendaItems SessionAgendaItem[]
+
+  @@unique([propositionId, number])
+  @@index([chamberId, propositionId])
+}
+
+// ============================================================================
+// 4. MÓDULO PLENÁRIO AO VIVO — SESSÕES, PRESENÇA ANTIFRAUDE, VOTAÇÃO & ATA
+// ============================================================================
+
+model LegislativeSession {
+  id                      String            @id @default(cuid())
+  chamberId               String
+  chamber                 Chamber           @relation(fields: [chamberId], references: [id], onDelete: Cascade)
+  number                  Int
+  year                    Int
+  type                    SessionType       @default(ORDINARY)
+  title                   String
+  scheduledAt             DateTime
+  startedAt               DateTime?
+  endedAt                 DateTime?
+  status                  SessionStatus     @default(SCHEDULED)
+  currentPhase            SessionPhase      @default(PEQUENO_EXPEDIENTE)
+  tvMode                  TvDisplayMode     @default(IDLE)
+  activeAgendaItemId      String?
+  attendanceOpen          Boolean           @default(false)
+  qrSecret                String?
+  currentQrCode           String?
+  currentQrExpiresAt      DateTime?
+  tribuneSpeakerId        String?
+  tribuneSpeaker          CouncilorProfile? @relation("TribuneSpeaker", fields: [tribuneSpeakerId], references: [id], onDelete: SetNull)
+  tribuneStartedAt        DateTime?
+  tribuneDurationSeconds  Int?
+  tribuneRemainingSeconds Int?
+  tribuneRunning          Boolean           @default(false)
+  youtubeStreamUrl        String?
+  agendaDeliveredAt       DateTime?
+  createdAt               DateTime          @default(now())
+  updatedAt               DateTime          @updatedAt
+
+  attendances SessionAttendance[]
+  agendaItems SessionAgendaItem[]
+  minutes     SessionMinutes?
+
+  @@unique([chamberId, type, number, year])
+  @@index([chamberId, status, scheduledAt])
+}
+
+model SessionAttendance {
+  id               String           @id @default(cuid())
+  chamberId        String
+  chamber          Chamber          @relation(fields: [chamberId], references: [id], onDelete: Cascade)
+  sessionId        String
+  session          LegislativeSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  councilorId      String
+  councilor        CouncilorProfile @relation(fields: [councilorId], references: [id], onDelete: Cascade)
+  status           AttendanceStatus @default(ABSENT)
+  checkinMethod    CheckinMethod    @default(PWA_FULL_VERIFIED)
+  latitude         Float?
+  longitude        Float?
+  distanceMeters   Float?
+  gpsValid         Boolean          @default(false)
+  ipAddress        String?
+  wifiValid        Boolean          @default(false)
+  qrTokenUsed      String?
+  qrValid          Boolean          @default(false)
+  justification    String?          @db.Text
+  checkedInAt      DateTime?
+  recordedByUserId String?
+  recordedByUser   User?            @relation("AttendanceRecordedBy", fields: [recordedByUserId], references: [id], onDelete: SetNull)
+
+  @@unique([sessionId, councilorId])
+  @@index([chamberId, sessionId])
+}
+
+model SessionAgendaItem {
+  id             String               @id @default(cuid())
+  chamberId      String
+  chamber        Chamber              @relation(fields: [chamberId], references: [id], onDelete: Cascade)
+  sessionId      String
+  session        LegislativeSession   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  propositionId  String
+  proposition    Proposition          @relation(fields: [propositionId], references: [id], onDelete: Cascade)
+  amendmentId    String?
+  amendment      Amendment?           @relation(fields: [amendmentId], references: [id], onDelete: SetNull)
+  orderIndex     Int
+  turnNumber     Int                  @default(1)
+  discussionType AgendaDiscussionType @default(SINGLE_DISCUSSION)
+  quorumType     QuorumType           @default(SIMPLE_MAJORITY)
+  votingStatus   AgendaVotingStatus   @default(PENDING)
+  result         VotingResult?
+  yesCount       Int                  @default(0)
+  noCount        Int                  @default(0)
+  abstainCount   Int                  @default(0)
+  absentCount    Int                  @default(0)
+  impededCount   Int                  @default(0)
+  presidentVoted Boolean              @default(false)
+  votingOpenedAt DateTime?
+  votingClosedAt DateTime?
+  proclaimedAt   DateTime?
+  notes          String?              @db.Text
+
+  votes PlenaryVote[]
+
+  @@index([chamberId, sessionId, orderIndex])
+}
+
+model PlenaryVote {
+  id                     String            @id @default(cuid())
+  chamberId              String
+  chamber                Chamber           @relation(fields: [chamberId], references: [id], onDelete: Cascade)
+  agendaItemId           String
+  agendaItem             SessionAgendaItem @relation(fields: [agendaItemId], references: [id], onDelete: Cascade)
+  councilorId            String
+  councilor              CouncilorProfile  @relation(fields: [councilorId], references: [id], onDelete: Cascade)
+  vote                   PlenaryVoteChoice
+  isPresidentCastingVote Boolean           @default(false)
+  rectifiedFrom          PlenaryVoteChoice?
+  rectificationCount     Int               @default(0)
+  castVia                VoteOrigin        @default(PWA)
+  ipAddress              String?
+  receiptHash            String
+  votedAt                DateTime          @default(now())
+  updatedAt              DateTime          @updatedAt
+
+  @@unique([agendaItemId, councilorId])
+  @@index([chamberId, councilorId])
+}
+
+model SessionMinutes {
+  id                   String             @id @default(cuid())
+  chamberId            String
+  chamber              Chamber            @relation(fields: [chamberId], references: [id], onDelete: Cascade)
+  sessionId            String             @unique
+  session              LegislativeSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  minutesNumber        Int
+  year                 Int
+  autoGeneratedContent String             @db.Text
+  editedContent        String?            @db.Text
+  status               MinutesStatus      @default(DRAFT)
+  pdfUrl               String?
+  publishedAt          DateTime?
+  finalizedByUserId    String?
+  finalizedByUser      User?              @relation("MinutesFinalizedBy", fields: [finalizedByUserId], references: [id], onDelete: SetNull)
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  @@unique([chamberId, minutesNumber, year])
+  @@index([chamberId, status, publishedAt])
+}
+
+// ============================================================================
+// 5. PORTAL DA TRANSPARÊNCIA PNTP 2026 (EXCLUSIVO CÂMARA) & MOTOR DE ALERTAS
+// ============================================================================
+
+model PntpCriterion {
+  id                  String        @id @default(cuid())
+  chamberId           String
+  chamber             Chamber       @relation(fields: [chamberId], references: [id], onDelete: Cascade)
+  code                String
+  dimension           Int
+  dimensionName       String
+  title               String
+  description         String?       @db.Text
+  level               PntpLevel
+  routeSlug           String
+  slaDays             Int           @default(30)
+  allowsNonOccurrence Boolean       @default(true)
+  ownerRole           UserRole      @default(TRANSPARENCY_EDITOR)
+  ownerSector         String
+  lastRealUpdatedAt   DateTime
+  nextDueAt           DateTime
+  alertStatus         AlertSeverity @default(GREEN)
+  isCompliant         Boolean       @default(true)
+  updatedAt           DateTime      @updatedAt
+
+  nonOccurrenceDeclarations NonOccurrenceDeclaration[]
+
+  @@unique([chamberId, code])
+  @@index([chamberId, level, alertStatus])
+  @@index([chamberId, dimension])
+}
+
+model NonOccurrenceDeclaration {
+  id               String        @id @default(cuid())
+  chamberId        String
+  chamber          Chamber       @relation(fields: [chamberId], references: [id], onDelete: Cascade)
+  criterionId      String
+  criterion        PntpCriterion @relation(fields: [criterionId], references: [id], onDelete: Cascade)
+  criterionCode    String
+  referencePeriod  String
+  year             Int
+  justification    String        @db.Text
+  declaredByUserId String
+  declaredByUser   User          @relation(fields: [declaredByUserId], references: [id], onDelete: Restrict)
+  declaredAt       DateTime      @default(now())
+  documentHash     String
+  isActive         Boolean       @default(true)
+
+  @@unique([chamberId, criterionCode, referencePeriod])
+  @@index([chamberId, year, isActive])
+}
+
+model PntpAlertNotification {
+  id                         String              @id @default(cuid())
+  chamberId                  String
+  chamber                    Chamber             @relation(fields: [chamberId], references: [id], onDelete: Cascade)
+  sourceType                 AlertSourceType
+  sourceId                   String
+  severity                   AlertSeverity
+  title                      String
+  message                    String              @db.Text
+  channel                    NotificationChannel @default(PANEL)
+  recipientRole              UserRole
+  escalatedToInternalControl Boolean             @default(false)
+  resolvedAt                 DateTime?
+  createdAt                  DateTime            @default(now())
+
+  @@index([chamberId, resolvedAt, severity])
+}
+
+// Essencial 3.1 — Duodécimos / Repasses Recebidos (LOM Art. 90 — até dia 20)
+model DuodecimoRevenue {
+  id               String    @id @default(cuid())
+  chamberId        String
+  chamber          Chamber   @relation(fields: [chamberId], references: [id], onDelete: Cascade)
+  year             Int
+  month            Int
+  expectedAmount   Decimal   @db.Decimal(14, 2)
+  receivedAmount   Decimal   @db.Decimal(14, 2)
+  expectedDate     DateTime
+  receivedDate     DateTime?
+  transferDocument String?
+  notes            String?   @db.Text
+  updatedAt        DateTime  @updatedAt
+
+  @@unique([chamberId, year, month])
+  @@index([chamberId, year])
+}
+
+// Dimensão 8 + vínculo Essencial 4.3
+model Procurement {
+  id                   String              @id @default(cuid())
+  chamberId            String
+  chamber              Chamber             @relation(fields: [chamberId], references: [id], onDelete: Cascade)
+  year                 Int
+  processNumber        String
+  modality             ProcurementModality
+  object               String              @db.Text
+  estimatedValue       Decimal             @db.Decimal(14, 2)
+  awardedValue         Decimal?            @db.Decimal(14, 2)
+  winnerName           String?
+  winnerDocumentMasked String?
+  status               ProcurementStatus   @default(OPEN)
+  publishedAt          DateTime
+  homologatedAt        DateTime?
+  editalUrl            String?
+  updatedAt            DateTime            @updatedAt
+
+  contracts Contract[]
+  expenses  Expense[]
+
+  @@unique([chamberId, processNumber, year])
+  @@index([chamberId, year, status])
+}
+
+// Dimensão 9 + Fiscais de Contrato (9.3)
+model Contract {
+  id                     String         @id @default(cuid())
+  chamberId              String
+  chamber                Chamber        @relation(fields: [chamberId], references: [id], onDelete: Cascade)
+  procurementId          String?
+  procurement            Procurement?   @relation(fields: [procurementId], references: [id], onDelete: SetNull)
+  year                   Int
+  contractNumber         String
+  supplierName           String
+  supplierDocumentMasked String
+  object                 String         @db.Text
+  totalValue             Decimal        @db.Decimal(14, 2)
+  startDate              DateTime
+  endDate                DateTime
+  status                 ContractStatus @default(ACTIVE)
+  fiscalName             String
+  fiscalRole             String
+  fiscalAppointmentAct   String
+  contractPdfUrl         String?
+  updatedAt              DateTime       @updatedAt
+
+  expenses Expense[]
+
+  @@unique([chamberId, contractNumber, year])
+  @@index([chamberId, year, status])
+}
+
+// Essenciais 4.1, 4.2, 4.3 + Ordem Cronológica de Pagamentos (9.4)
+model Expense {
+  id                     String        @id @default(cuid())
+  chamberId              String
+  chamber                Chamber       @relation(fields: [chamberId], references: [id], onDelete: Cascade)
+  year                   Int
+  month                  Int
+  empenhoNumber          String
+  empenhoDate            DateTime
+  creditorName           String
+  creditorDocumentMasked String
+  budgetFunction         String
+  budgetSubfunction      String
+  budgetProgram          String
+  budgetAction           String
+  expenseElement         String
+  fundingSource          String
+  description            String        @db.Text
+  empenhadoAmount        Decimal       @db.Decimal(14, 2)
+  liquidadoAmount        Decimal       @db.Decimal(14, 2)
+  pagoAmount             Decimal       @db.Decimal(14, 2)
+  liquidationDate        DateTime?
+  paymentDate            DateTime?
+  chronologicalOrder     Int?
+  procurementId          String?
+  procurement            Procurement?  @relation(fields: [procurementId], references: [id], onDelete: SetNull)
+  contractId             String?
+  contract               Contract?     @relation(fields: [contractId], references: [id], onDelete: SetNull)
+  status                 ExpenseStatus @default(EMPENHADO)
+  updatedAt              DateTime      @updatedAt
+
+  @@unique([chamberId, empenhoNumber, year])
+  @@index([chamberId, year, month])
+  @@index([chamberId, procurementId])
+  @@index([chamberId, chronologicalOrder])
+}
+
+// Essencial 11.5 (RGF) + Balanço + PCA (8.6)
+model FiscalReport {
+  id                      String           @id @default(cuid())
+  chamberId               String
+  chamber                 Chamber          @relation(fields: [chamberId], references: [id], onDelete: Cascade)
+  type                    FiscalReportType
+  year                    Int
+  periodLabel             String
+  title                   String
+  summary                 String           @db.Text
+  totalPersonnelExpense   Decimal?         @db.Decimal(14, 2)
+  netCurrentRevenuePercent Decimal?        @db.Decimal(6, 2)
+  publishedAt             DateTime
+  documentUrl             String?
+  updatedAt               DateTime         @updatedAt
+
+  @@unique([chamberId, type, year, periodLabel])
+  @@index([chamberId, type, year])
+}
+
+// Dimensão 6 — Pessoal (Vereadores, Servidores, Estagiários, Terceirizados)
+model StaffPayroll {
+  id           String        @id @default(cuid())
+  chamberId    String
+  chamber      Chamber       @relation(fields: [chamberId], references: [id], onDelete: Cascade)
+  year         Int
+  month        Int
+  employeeName String
+  cpfMasked    String
+  roleTitle    String
+  bondType     StaffBondType
+  department   String
+  grossSalary  Decimal       @db.Decimal(12, 2)
+  deductions   Decimal       @db.Decimal(12, 2)
+  netSalary    Decimal       @db.Decimal(12, 2)
+  updatedAt    DateTime      @updatedAt
+
+  @@index([chamberId, year, month, bondType])
+}
+
+// Dimensão 5 — Diárias e Passagens
+model DailyAllowance {
+  id              String   @id @default(cuid())
+  chamberId       String
+  chamber         Chamber  @relation(fields: [chamberId], references: [id], onDelete: Cascade)
+  year            Int
+  month           Int
+  beneficiaryName String
+  roleTitle       String
+  destination     String
+  purpose         String   @db.Text
+  departureDate   DateTime
+  returnDate      DateTime
+  daysCount       Float
+  amount          Decimal  @db.Decimal(12, 2)
+  grantActNumber  String
+  updatedAt       DateTime @updatedAt
+
+  @@index([chamberId, year, month])
+}
+
+// Dimensão 20.2 & 20.8 — Leis, Regimento, Lei Orgânica, Decretos e Contas do Prefeito
+model LegislativeAct {
+  id            String             @id @default(cuid())
+  chamberId     String
+  chamber       Chamber            @relation(fields: [chamberId], references: [id], onDelete: Cascade)
+  type          LegislativeActType
+  number        String
+  year          Int
+  title         String
+  summary       String             @db.Text
+  fullText      String             @db.Text
+  publishedAt   DateTime
+  documentUrl   String?
+  propositionId String?
+  proposition   Proposition?       @relation(fields: [propositionId], references: [id], onDelete: SetNull)
+  updatedAt     DateTime           @updatedAt
+
+  @@unique([chamberId, type, number, year])
+  @@index([chamberId, type, year])
+}
+
+// Dimensão 12 — e-SIC (ESTRITAMENTE separado da Ouvidoria)
+model EsicRequest {
+  id                 String     @id @default(cuid())
+  chamberId          String
+  chamber            Chamber    @relation(fields: [chamberId], references: [id], onDelete: Cascade)
+  protocolNumber     String
+  requesterName      String
+  requesterEmail     String
+  requesterCpfMasked String
+  subject            String
+  description        String     @db.Text
+  status             EsicStatus @default(OPEN)
+  responseText       String?    @db.Text
+  dueDate            DateTime
+  respondedAt        DateTime?
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+
+  @@unique([chamberId, protocolNumber])
+  @@index([chamberId, status, createdAt])
+}
+
+// Dimensão 14 — Ouvidoria (ESTRITAMENTE separada do e-SIC)
+model OmbudsmanManifestation {
+  id             String          @id @default(cuid())
+  chamberId      String
+  chamber        Chamber         @relation(fields: [chamberId], references: [id], onDelete: Cascade)
+  protocolNumber String
+  type           OmbudsmanType
+  isAnonymous    Boolean         @default(false)
+  citizenName    String?
+  citizenEmail   String?
+  subject        String
+  description    String          @db.Text
+  status         OmbudsmanStatus @default(RECEIVED)
+  responseText   String?         @db.Text
+  respondedAt    DateTime?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@unique([chamberId, protocolNumber])
+  @@index([chamberId, status, type])
+}
+
+// Dimensão 15 — Pesquisa de Satisfação & LGPD
+model SatisfactionSurvey {
+  id          String   @id @default(cuid())
+  chamberId   String
+  chamber     Chamber  @relation(fields: [chamberId], references: [id], onDelete: Cascade)
+  year        Int
+  rating      Int
+  easeOfUse   Int
+  dataQuality Int
+  comment     String?  @db.Text
+  createdAt   DateTime @default(now())
+
+  @@index([chamberId, year])
+}
+
+// ============================================================================
+// 6. MÓDULO CONTROLE DE PATRIMÔNIO (INTEGRADO À TRANSPARÊNCIA)
+// ============================================================================
+
+model Asset {
+  id               String         @id @default(cuid())
+  chamberId        String
+  chamber          Chamber        @relation(fields: [chamberId], references: [id], onDelete: Cascade)
+  tombamentoNumber String
+  qrCodeToken      String         @unique
+  name             String
+  description      String?        @db.Text
+  category         AssetCategory
+  assetType        AssetType      @default(MOVEL)
+  sector           String
+  responsibleName  String
+  acquisitionDate  DateTime
+  acquisitionValue Decimal        @db.Decimal(14, 2)
+  usefulLifeMonths Int            @default(60)
+  residualValue    Decimal        @db.Decimal(14, 2) @default(0)
+  currentBookValue Decimal        @db.Decimal(14, 2)
+  condition        AssetCondition @default(BOM)
+  invoiceNumber    String?
+  disposalDate     DateTime?
+  disposalReason   String?        @db.Text
+  disposalAct      String?
+  isPublic         Boolean        @default(true)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  transfers       AssetTransfer[]
+  inventoryChecks InventoryCheckItem[]
+
+  @@unique([chamberId, tombamentoNumber])
+  @@index([chamberId, category, condition])
+  @@index([chamberId, sector])
+}
+
+model AssetTransfer {
+  id               String   @id @default(cuid())
+  chamberId        String
+  chamber          Chamber  @relation(fields: [chamberId], references: [id], onDelete: Cascade)
+  assetId          String
+  asset            Asset    @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  trbNumber        String
+  fromSector       String
+  toSector         String
+  fromResponsible  String
+  toResponsible    String
+  reason           String   @db.Text
+  transferredAt    DateTime @default(now())
+  recordedByUserId String?
+  recordedByUser   User?    @relation("AssetTransferRecordedBy", fields: [recordedByUserId], references: [id], onDelete: SetNull)
+
+  @@unique([chamberId, trbNumber])
+  @@index([chamberId, assetId, transferredAt])
+}
+
+model InventoryCampaign {
+  id                String          @id @default(cuid())
+  chamberId         String
+  chamber           Chamber         @relation(fields: [chamberId], references: [id], onDelete: Cascade)
+  year              Int
+  title             String
+  status            InventoryStatus @default(OPEN)
+  startedAt         DateTime        @default(now())
+  endedAt           DateTime?
+  responsibleUserId String?
+  responsibleUser   User?           @relation("InventoryResponsible", fields: [responsibleUserId], references: [id], onDelete: SetNull)
+
+  items InventoryCheckItem[]
+
+  @@index([chamberId, year, status])
+}
+
+model InventoryCheckItem {
+  id                String            @id @default(cuid())
+  chamberId         String
+  chamber           Chamber           @relation(fields: [chamberId], references: [id], onDelete: Cascade)
+  campaignId        String
+  campaign          InventoryCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  assetId           String
+  asset             Asset             @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  found             Boolean           @default(true)
+  observedCondition AssetCondition?
+  notes             String?           @db.Text
+  checkedAt         DateTime          @default(now())
+  checkedByUserId   String?
+  checkedByUser     User?             @relation("InventoryCheckedBy", fields: [checkedByUserId], references: [id], onDelete: SetNull)
+
+  @@unique([campaignId, assetId])
+  @@index([chamberId, campaignId])
+}
+
+// ============================================================================
+// 7. MÓDULO CONTROLE DE COMBUSTÍVEL & FROTA (INTEGRADO À TRANSPARÊNCIA)
+// ============================================================================
+
+model Vehicle {
+  id                    String        @id @default(cuid())
+  chamberId             String
+  chamber               Chamber       @relation(fields: [chamberId], references: [id], onDelete: Cascade)
+  plate                 String
+  brand                 String
+  model                 String
+  year                  Int
+  fuelType              FuelType
+  tankCapacityLiters    Float
+  expectedMinKmPerLiter Float
+  expectedMaxKmPerLiter Float
+  currentOdometerKm     Int           @default(0)
+  monthlyQuotaLiters    Float
+  department            String
+  status                VehicleStatus @default(ACTIVE)
+  isPublic              Boolean       @default(true)
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+
+  fuelLogs   FuelLog[]
+  fuelAlerts FuelAlert[]
+
+  @@unique([chamberId, plate])
+  @@index([chamberId, status])
+}
+
+model Driver {
+  id           String   @id @default(cuid())
+  chamberId    String
+  chamber      Chamber  @relation(fields: [chamberId], references: [id], onDelete: Cascade)
+  name         String
+  cpfMasked    String
+  cnhNumber    String
+  cnhCategory  String
+  cnhExpiresAt DateTime
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  fuelLogs FuelLog[]
+
+  @@unique([chamberId, cnhNumber])
+  @@index([chamberId, isActive])
+}
+
+model FuelLog {
+  id                   String   @id @default(cuid())
+  chamberId            String
+  chamber              Chamber  @relation(fields: [chamberId], references: [id], onDelete: Cascade)
+  vehicleId            String
+  vehicle              Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  driverId             String
+  driver               Driver   @relation(fields: [driverId], references: [id], onDelete: Restrict)
+  requisitionNumber    String
+  stationName          String
+  fuelType             FuelType
+  liters               Float
+  unitPrice            Decimal  @db.Decimal(10, 3)
+  totalValue           Decimal  @db.Decimal(12, 2)
+  odometerKm           Int
+  previousOdometerKm   Int?
+  distanceKm           Int?
+  calculatedKmPerLiter Float?
+  odometerPhotoUrl     String?
+  invoiceNumber        String?
+  authorizedByUserId   String?
+  authorizedByUser     User?    @relation("FuelAuthorizedBy", fields: [authorizedByUserId], references: [id], onDelete: SetNull)
+  fueledAt             DateTime @default(now())
+  hasAnomaly           Boolean  @default(false)
+  createdAt            DateTime @default(now())
+
+  alerts FuelAlert[]
+
+  @@unique([chamberId, requisitionNumber])
+  @@index([chamberId, vehicleId, fueledAt])
+  @@index([chamberId, hasAnomaly])
+}
+
+model FuelAlert {
+  id           String        @id @default(cuid())
+  chamberId    String
+  chamber      Chamber       @relation(fields: [chamberId], references: [id], onDelete: Cascade)
+  fuelLogId    String
+  fuelLog      FuelLog       @relation(fields: [fuelLogId], references: [id], onDelete: Cascade)
+  vehicleId    String
+  vehicle      Vehicle       @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  alertType    FuelAlertType
+  severity     AlertSeverity @default(RED)
+  description  String        @db.Text
+  resolved     Boolean       @default(false)
+  resolvedNote String?       @db.Text
+  resolvedAt   DateTime?
+  createdAt    DateTime      @default(now())
+
+  @@index([chamberId, resolved, severity])
+}

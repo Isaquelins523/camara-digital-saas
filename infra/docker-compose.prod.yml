@@ -1,0 +1,58 @@
+# Produção — Convivência limpa na Hostinger VPS KVM 2 com fibran1-caddy
+# REGRAS INEGOCIÁVEIS:
+# 1. NUNCA expor porta 5432 no host (camara-postgres fica apenas na rede interna).
+# 2. NUNCA expor portas 80 ou 443 (fibran1-caddy gerencia HTTPS Let's Encrypt).
+name: camara-prod
+
+services:
+  camara-postgres:
+    image: postgres:16-alpine
+    container_name: camara-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-camara}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no .env de produção}
+      POSTGRES_DB: ${POSTGRES_DB:-camara_digital}
+    volumes:
+      - camara_pg_prod_data:/var/lib/postgresql/data
+    networks:
+      - camara_internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-camara} -d ${POSTGRES_DB:-camara_digital}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  camara-web:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+    container_name: camara-web
+    restart: unless-stopped
+    depends_on:
+      camara-postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-camara}:${POSTGRES_PASSWORD}@camara-postgres:5432/${POSTGRES_DB:-camara_digital}?schema=public
+      AUTH_SECRET: ${AUTH_SECRET:?Defina AUTH_SECRET (min 32 chars) no .env de produção}
+      DEFAULT_CHAMBER_SLUG: ${DEFAULT_CHAMBER_SLUG:-angical-pi}
+      APP_BASE_DOMAIN: ${APP_BASE_DOMAIN:-}
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-https://camara.seudominio.com.br}
+    networks:
+      - camara_internal
+      - caddy_shared
+    expose:
+      - "3000"
+
+volumes:
+  camara_pg_prod_data:
+
+networks:
+  camara_internal:
+    driver: bridge
+    internal: true
+  caddy_shared:
+    external: true
+    name: ${CADDY_NETWORK:-fibran1_default}

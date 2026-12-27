@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Câmara Digital SaaS">
+  <rect width="512" height="512" rx="96" fill="#0f2a4a"/>
+  <path d="M256 92L96 176v28h320v-28L256 92z" fill="#ffffff"/>
+  <rect x="128" y="224" width="40" height="148" rx="6" fill="#dbeafe"/>
+  <rect x="204" y="224" width="40" height="148" rx="6" fill="#dbeafe"/>
+  <rect x="268" y="224" width="40" height="148" rx="6" fill="#dbeafe"/>
+  <rect x="344" y="224" width="40" height="148" rx="6" fill="#dbeafe"/>
+  <rect x="96" y="388" width="320" height="32" rx="8" fill="#047857"/>
+</svg>

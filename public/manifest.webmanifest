@@ -1,0 +1,20 @@
+{
+  "name": "Câmara Digital — App do Vereador",
+  "short_name": "Plenário",
+  "description": "Sistema Legislativo Integrado, Comissões e Votação Nominal em Plenário",
+  "start_url": "/vereador",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f2a4a",
+  "theme_color": "#0f2a4a",
+  "lang": "pt-BR",
+  "categories": ["government", "productivity"],
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

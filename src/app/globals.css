@@ -1,0 +1,117 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-surface: #f8fafc;
+  --color-surface-muted: #f1f5f9;
+  --color-surface-elevated: #ffffff;
+  --color-ink: #0f172a;
+  --color-ink-muted: #475569;
+  --color-line: #cbd5e1;
+  --font-scale: 100%;
+}
+
+html {
+  font-size: var(--font-scale);
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--color-surface);
+  color: var(--color-ink);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  -webkit-font-smoothing: antialiased;
+}
+
+/* WCAG 2.1 AA — Alto Contraste Institucional (sem widgets flutuantes) */
+html[data-contrast="high"] {
+  --color-surface: #000000;
+  --color-surface-muted: #0a0a0a;
+  --color-surface-elevated: #000000;
+  --color-ink: #ffffff;
+  --color-ink-muted: #fde047;
+  --color-line: #facc15;
+}
+
+html[data-contrast="high"] body,
+html[data-contrast="high"] main {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+}
+
+html[data-contrast="high"] h1,
+html[data-contrast="high"] h2,
+html[data-contrast="high"] h3,
+html[data-contrast="high"] h4,
+html[data-contrast="high"] h5,
+html[data-contrast="high"] h6,
+html[data-contrast="high"] p,
+html[data-contrast="high"] li,
+html[data-contrast="high"] span,
+html[data-contrast="high"] strong,
+html[data-contrast="high"] label,
+html[data-contrast="high"] code {
+  color: #ffffff !important;
+}
+
+html[data-contrast="high"] a {
+  color: #fde047 !important;
+  background-color: #000000 !important;
+  border-color: #facc15 !important;
+  text-decoration: underline;
+}
+
+html[data-contrast="high"] button,
+html[data-contrast="high"] input,
+html[data-contrast="high"] select,
+html[data-contrast="high"] textarea {
+  background-color: #000000 !important;
+  color: #fde047 !important;
+  border-color: #facc15 !important;
+}
+
+html[data-contrast="high"] header,
+html[data-contrast="high"] footer,
+html[data-contrast="high"] nav,
+html[data-contrast="high"] section,
+html[data-contrast="high"] article,
+html[data-contrast="high"] div,
+html[data-contrast="high"] table,
+html[data-contrast="high"] thead,
+html[data-contrast="high"] tbody,
+html[data-contrast="high"] tr,
+html[data-contrast="high"] th,
+html[data-contrast="high"] td {
+  background-color: #000000 !important;
+  background-image: none !important;
+  border-color: #facc15 !important;
+}
+
+/* Foco visível de alto contraste para navegação por teclado (WCAG 2.4.7) */
+:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
+}
+
+html[data-contrast="high"] :focus-visible {
+  outline: 3px solid #fde047;
+  outline-offset: 2px;
+}
+
+/* Skip link acessível */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+  background: #0f2a4a;
+  color: #ffffff;
+  padding: 0.75rem 1.25rem;
+  font-weight: 600;
+  border-radius: 0 0 0.5rem 0;
+}
+
+.skip-link:focus {
+  left: 0;
+}

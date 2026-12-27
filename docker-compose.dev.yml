@@ -1,0 +1,23 @@
+name: camara-dev
+
+services:
+  camara-postgres-dev:
+    image: postgres:16-alpine
+    container_name: camara-postgres-dev
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: camara
+      POSTGRES_PASSWORD: camara_dev_password
+      POSTGRES_DB: camara_digital
+    ports:
+      - "127.0.0.1:5435:5432"
+    volumes:
+      - camara_pg_dev_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U camara -d camara_digital"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  camara_pg_dev_data:
