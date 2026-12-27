@@ -6,9 +6,21 @@ import { manageTribuneTimer } from "@/lib/plenary/service";
 
 const tribuneSchema = z.object({
   sessionId: z.string().min(1),
-  action: z.enum(["start", "pause", "resume", "stop"]),
+  action: z.enum([
+    "start",
+    "pause",
+    "resume",
+    "extend",
+    "stop",
+    "queue_add",
+    "queue_remove",
+    "queue_call_next",
+  ]),
   speakerId: z.string().min(1).optional(),
-  speechType: z.string().min(1).optional(),
+  speechType: z.string().min(1).max(120).optional(),
+  customMinutes: z.number().finite().min(1).max(60).optional(),
+  extraSeconds: z.number().finite().int().min(10).max(1800).optional(),
+  queueEntryId: z.string().min(1).optional(),
 });
 
 export async function POST(request: Request) {

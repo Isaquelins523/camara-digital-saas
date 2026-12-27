@@ -11,6 +11,8 @@ import { buildTribuneSnapshot, parseTribuneConfig } from "./tribune";
 import type {
   MesaSnapshot,
   PublicTvSnapshot,
+  SpeechHistoryItemSnapshot,
+  SpeechQueueItemSnapshot,
   TvAgendaItemSnapshot,
   TvCouncilorSlot,
   VereadorAgendaDetail,
@@ -244,7 +246,13 @@ export async function buildPublicTvSnapshot(
         vote: null,
         isPresidentCastingVote: false,
         rectificationCount: 0,
+        isSpeakingNow: false,
+        totalSpeechSeconds: 0,
+        speechesCount: 0,
+        isInSpeechQueue: false,
       })),
+      speechQueue: [],
+      speechHistory: [],
       activeAgendaItem: null,
       agendaSummary: [],
     };
@@ -284,7 +292,7 @@ export async function buildPublicTvSnapshot(
     }
   }
 
-  const [attendances, agendaItems] = await Promise.all([
+  const [attendances, agendaItems, speechLogs] = await Promise.all([
     prisma.sessionAttendance.findMany({
       where: { chamberId, sessionId: session.id },
       select: {
@@ -329,6 +337,24 @@ export async function buildPublicTvSnapshot(
         },
       },
     }),
+    prisma.sessionSpeechLog.findMany({
+      where: {
+        chamberId,
+        sessionId: session.id,
+        status: { in: ["QUEUED", "SPEAKING", "COMPLETED"] },
+      },
+      orderBy: [{ queueOrder: "asc" }, { createdAt: "asc" }],
+      include: {
+        councilor: {
+          select: {
+            id: true,
+            parliamentaryName: true,
+            party: true,
+            isPartyLeader: true,
+          },
+        },
+      },
+    }),
   ]);
 
   const activeRawItem =
@@ -357,11 +383,84 @@ export async function buildPublicTvSnapshot(
     openingQuorumMin,
   });
 
+  const activeSpeechLog =
+    speechLogs.find(
+      (l) => l.status === "SPEAKING" && l.councilorId === session.tribuneSpeakerId
+    ) ??
+    speechLogs.find((l) => l.status === "SPEAKING") ??
+    null;
+
+  const tribuneSnapshot = buildTribuneSnapshot(session, nowMs, activeSpeechLog);
+
+  const speechQueue: SpeechQueueItemSnapshot[] = speechLogs
+    .filter((l) => l.status === "QUEUED")
+    .sort((a, b) => a.queueOrder - b.queueOrder || a.createdAt.getTime() - b.createdAt.getTime())
+    .map((l) => ({
+      id: l.id,
+      councilorId: l.councilorId,
+      parliamentaryName: l.councilor.parliamentaryName,
+      party: l.councilor.party,
+      isPartyLeader: l.councilor.isPartyLeader,
+      speechType: l.speechType,
+      queueOrder: l.queueOrder,
+      status: l.status,
+      createdAt: l.createdAt.toISOString(),
+    }));
+
+  const speechHistory: SpeechHistoryItemSnapshot[] = speechLogs
+    .filter((l) => l.status === "COMPLETED")
+    .sort(
+      (a, b) =>
+        (b.endedAt?.getTime() ?? b.updatedAt.getTime()) -
+        (a.endedAt?.getTime() ?? a.updatedAt.getTime())
+    )
+    .slice(0, 30)
+    .map((l) => ({
+      id: l.id,
+      councilorId: l.councilorId,
+      parliamentaryName: l.councilor.parliamentaryName,
+      party: l.councilor.party,
+      speechType: l.speechType,
+      status: l.status,
+      allocatedSeconds: l.allocatedSeconds,
+      usedSeconds: l.usedSeconds,
+      extraSeconds: l.extraSeconds,
+      startedAt: l.startedAt ? l.startedAt.toISOString() : null,
+      endedAt: l.endedAt ? l.endedAt.toISOString() : null,
+    }));
+
+  const queuedCouncilorIds = new Set(speechQueue.map((q) => q.councilorId));
+  const speechStatsByCouncilor = new Map<string, { totalSeconds: number; count: number }>();
+
+  for (const log of speechLogs) {
+    if (log.status === "COMPLETED") {
+      const current = speechStatsByCouncilor.get(log.councilorId) ?? {
+        totalSeconds: 0,
+        count: 0,
+      };
+      current.totalSeconds += log.usedSeconds;
+      current.count += 1;
+      speechStatsByCouncilor.set(log.councilorId, current);
+    } else if (log.status === "SPEAKING") {
+      const current = speechStatsByCouncilor.get(log.councilorId) ?? {
+        totalSeconds: 0,
+        count: 0,
+      };
+      current.totalSeconds +=
+        activeSpeechLog && log.id === activeSpeechLog.id
+          ? tribuneSnapshot.usedSecondsLive
+          : log.usedSeconds;
+      current.count += 1;
+      speechStatsByCouncilor.set(log.councilorId, current);
+    }
+  }
+
   const councilorSlots: TvCouncilorSlot[] = councilors.map((c) => {
     const att = attendanceMap.get(c.id);
     const v = activeVotesMap.get(c.id);
     const effectiveAttendanceStatus: AttendanceStatus =
       v?.vote === "IMPEDED" ? "IMPEDED" : (att?.status ?? "ABSENT");
+    const speechStats = speechStatsByCouncilor.get(c.id);
 
     return {
       councilorId: c.id,
@@ -374,6 +473,10 @@ export async function buildPublicTvSnapshot(
       vote: v?.vote ?? null,
       isPresidentCastingVote: v?.isPresidentCastingVote ?? false,
       rectificationCount: v?.rectificationCount ?? 0,
+      isSpeakingNow: session.tribuneSpeakerId === c.id,
+      totalSpeechSeconds: speechStats?.totalSeconds ?? 0,
+      speechesCount: speechStats?.count ?? 0,
+      isInSpeechQueue: queuedCouncilorIds.has(c.id),
     };
   });
 
@@ -484,11 +587,13 @@ export async function buildPublicTvSnapshot(
       currentQrShortCode: qrShortCode,
       currentQrSvg: qrSvg,
       currentQrExpiresAt: qrExpiresAt,
-      tribune: buildTribuneSnapshot(session, nowMs),
+      tribune: tribuneSnapshot,
       updatedAt: session.updatedAt.toISOString(),
     },
     quorum,
     councilors: councilorSlots,
+    speechQueue,
+    speechHistory,
     activeAgendaItem,
     agendaSummary: agendaItems.map((item) => ({
       id: item.id,
@@ -930,5 +1035,15 @@ export async function buildVereadorSnapshot(
     activeAgendaItem,
     agendaItems: agendaDetails,
     myCommittees,
+    speechQueue: base.speechQueue,
+    mySpeechQueueEntry: councilor
+      ? (base.speechQueue.find((q) => q.councilorId === councilor.id) ?? null)
+      : null,
+    myTotalSpeechSeconds: councilor
+      ? (base.councilors.find((c) => c.councilorId === councilor.id)?.totalSpeechSeconds ?? 0)
+      : 0,
+    mySpeechesCount: councilor
+      ? (base.councilors.find((c) => c.councilorId === councilor.id)?.speechesCount ?? 0)
+      : 0,
   };
 }

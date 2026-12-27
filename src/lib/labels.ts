@@ -157,6 +157,12 @@ const PT_BR_LABELS: Record<string, string> = {
   UNDER_REVIEW: "Em Revisão",
   FINALIZED_PUBLISHED: "Finalizada e Publicada",
 
+  // SpeechStatus (Tribuna e Fila de Oradores)
+  QUEUED: "Na Fila",
+  SPEAKING: "Falando",
+  COMPLETED: "Concluída",
+  CANCELLED: "Cancelada",
+
   // PntpLevel & AlertSeverity & AlertSource
   ESSENTIAL: "Essencial",
   MANDATORY: "Obrigatório",

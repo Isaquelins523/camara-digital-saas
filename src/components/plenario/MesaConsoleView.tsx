@@ -7,15 +7,20 @@ import {
   CheckCircle2,
   Clock,
   Gavel,
+  ListOrdered,
+  Mic,
   Play,
   Pause,
+  Plus,
   QrCode,
   Radio,
   Scale,
   ShieldAlert,
   Square,
   Tv,
+  UserPlus,
   Users,
+  X,
 } from "lucide-react";
 import { AlertBanner } from "@/components/ui/AlertBanner";
 import { Badge } from "@/components/ui/Badge";
@@ -76,6 +81,9 @@ export function MesaConsoleView({ initialSnapshot }: { initialSnapshot: MesaSnap
   const [speechType, setSpeechType] = useState<string>(
     initialSnapshot.config.tribuneSpeechOptions[0]?.key ?? "discussaoPlMin"
   );
+  const [customMinutes, setCustomMinutes] = useState<number | null>(null);
+  const [customMinutesInput, setCustomMinutesInput] = useState<string>("");
+  const [snapshotReceivedAtMs, setSnapshotReceivedAtMs] = useState<number>(() => Date.now());
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
   // Contingência state
@@ -95,7 +103,10 @@ export function MesaConsoleView({ initialSnapshot }: { initialSnapshot: MesaSnap
       const res = await fetch(`/api/plenario/mesa/state${query}`, { cache: "no-store" });
       if (res.ok) {
         const data = (await res.json()) as MesaSnapshot;
+        const now = Date.now();
         setSnapshot(data);
+        setSnapshotReceivedAtMs(now);
+        setNowMs(now);
         if (data.session?.id) {
           setSelectedSessionId(data.session.id);
         }
@@ -158,14 +169,38 @@ export function MesaConsoleView({ initialSnapshot }: { initialSnapshot: MesaSnap
   const activeItem = snapshot.activeAgendaItem;
 
   const tribune = session?.tribune;
-  let tribuneSecondsLeft = tribune?.remainingSeconds ?? 0;
-  if (tribune?.running && tribune.startedAt) {
-    const elapsed = Math.max(
-      0,
-      Math.floor((nowMs - new Date(tribune.startedAt).getTime()) / 1000)
-    );
-    tribuneSecondsLeft = Math.max(0, tribune.remainingSeconds - elapsed);
-  }
+  const elapsedSinceSnapshot = tribune?.running
+    ? Math.max(0, Math.floor((nowMs - snapshotReceivedAtMs) / 1000))
+    : 0;
+  const tribuneSecondsLeft = tribune
+    ? Math.max(0, tribune.remainingSeconds - elapsedSinceSnapshot)
+    : 0;
+  const tribuneAllocatedSeconds = tribune?.allocatedSeconds ?? tribune?.durationSeconds ?? 0;
+  const tribuneUsedLive = tribune?.speakerId
+    ? tribune.usedSecondsLive + elapsedSinceSnapshot
+    : 0;
+  const hasActiveSpeaker = Boolean(tribune?.speakerId);
+  const isTribuneOvertime =
+    hasActiveSpeaker && (Boolean(tribune?.isOvertime) || tribuneSecondsLeft === 0);
+  const tribuneRemainingPct =
+    tribuneAllocatedSeconds > 0
+      ? Math.max(0, Math.min(100, (tribuneSecondsLeft / tribuneAllocatedSeconds) * 100))
+      : 0;
+
+  const buildStartPayload = (targetSpeakerId: string) => ({
+    sessionId: session?.id ?? "",
+    action: "start",
+    speakerId: targetSpeakerId,
+    speechType,
+    ...(customMinutes !== null ? { customMinutes } : {}),
+  });
+
+  const sortedSpeechRanking = [...snapshot.councilors].sort((a, b) => {
+    const aSec = a.isSpeakingNow ? a.totalSpeechSeconds + elapsedSinceSnapshot : a.totalSpeechSeconds;
+    const bSec = b.isSpeakingNow ? b.totalSpeechSeconds + elapsedSinceSnapshot : b.totalSpeechSeconds;
+    if (bSec !== aSec) return bSec - aSec;
+    return a.parliamentaryName.localeCompare(b.parliamentaryName, "pt-BR");
+  });
 
   return (
     <div className="space-y-6">
@@ -388,33 +423,186 @@ export function MesaConsoleView({ initialSnapshot }: { initialSnapshot: MesaSnap
 
           {/* 2. Tribuna + Ordem do Dia */}
           <div className="grid gap-6 lg:grid-cols-12">
-            {/* Controle da Tribuna */}
+            {/* Controle da Tribuna & Fila de Oradores */}
             <Card className="lg:col-span-5">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-base">
                   <Clock className="h-5 w-5 text-amber-700" aria-hidden="true" />
-                  Cronômetro Oficial da Tribuna
+                  Cronômetro da Tribuna &amp; Fila de Oradores
                 </CardTitle>
                 <CardDescription>
-                  Tempos regimentais (Art. 156) com acréscimo automático de +1/3 para Líderes Partidários (Art. 82).
+                  Tempos regimentais (Art. 156 +1/3 Líder Art. 82), tempo personalizado, prorrogações e fila ao vivo.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="flex items-center justify-between rounded-xl border border-line bg-surface-muted/70 px-4 py-3">
-                  <div>
-                    <p className="text-sm font-bold text-ink">
-                      {tribune?.speakerName ?? "Nenhum orador ativo"}
-                    </p>
-                    <p className="text-xs text-ink-muted">
-                      {tribune?.speechType ?? "Selecione orador e modalidade abaixo"}
-                    </p>
+                {/* Display do Orador Ativo */}
+                <div
+                  className={`rounded-xl border p-4 transition-colors ${
+                    isTribuneOvertime
+                      ? "border-red-400 bg-red-50"
+                      : hasActiveSpeaker && tribuneSecondsLeft <= 60
+                        ? "border-amber-400 bg-amber-50"
+                        : hasActiveSpeaker
+                          ? "border-emerald-300 bg-emerald-50/70"
+                          : "border-line bg-surface-muted/70"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {isTribuneOvertime ? (
+                          <Badge variant="red" dot>
+                            Tempo Esgotado
+                          </Badge>
+                        ) : hasActiveSpeaker ? (
+                          <Badge variant={tribune?.running ? "green" : "yellow"} dot>
+                            {tribune?.running ? "No Microfone" : "Pausado"}
+                          </Badge>
+                        ) : null}
+                        {tribune?.leaderBonusApplied && (
+                          <Badge variant="yellow">Líder +1/3</Badge>
+                        )}
+                        {(tribune?.extraSeconds ?? 0) > 0 && (
+                          <Badge variant="diamond">
+                            +{formatMmSs(tribune?.extraSeconds ?? 0)} extra
+                          </Badge>
+                        )}
+                      </div>
+                      <p className="mt-1 truncate text-sm font-extrabold text-ink">
+                        {tribune?.speakerName ?? "Nenhum orador ativo"}
+                      </p>
+                      <p className="truncate text-xs text-ink-muted">
+                        {tribune?.speechType ?? "Selecione orador ou chame o próximo da fila"}
+                      </p>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <p
+                        className={`font-mono text-3xl font-black tabular-nums ${
+                          isTribuneOvertime
+                            ? "text-red-700"
+                            : hasActiveSpeaker && tribuneSecondsLeft <= 30
+                              ? "text-red-700"
+                              : "text-civic-950"
+                        }`}
+                      >
+                        {formatMmSs(tribuneSecondsLeft)}
+                      </p>
+                      {hasActiveSpeaker && (
+                        <p className="text-[11px] font-semibold text-ink-muted tabular-nums">
+                          Usado: {formatMmSs(tribuneUsedLive)}
+                        </p>
+                      )}
+                    </div>
                   </div>
-                  <p className="font-mono text-3xl font-black tabular-nums text-civic-950">
-                    {formatMmSs(tribuneSecondsLeft)}
-                  </p>
+
+                  {hasActiveSpeaker && (
+                    <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-200">
+                      <div
+                        className={`h-full transition-all duration-300 ${
+                          isTribuneOvertime || tribuneSecondsLeft <= 30
+                            ? "bg-red-600"
+                            : tribuneSecondsLeft <= 60
+                              ? "bg-amber-500"
+                              : "bg-emerald-600"
+                        }`}
+                        style={{ width: isTribuneOvertime ? "100%" : `${tribuneRemainingPct}%` }}
+                      />
+                    </div>
+                  )}
                 </div>
 
-                <div className="space-y-3">
+                {/* Controles Rápidos ao Vivo (+1 min / +2 min / Pausar / Retomar / Encerrar) */}
+                {hasActiveSpeaker && (
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={busyAction !== null || !tribune?.running || isTribuneOvertime}
+                      onClick={() =>
+                        callMesaApi(
+                          "tribune-pause",
+                          "/api/plenario/mesa/tribune",
+                          { sessionId: session.id, action: "pause" },
+                          "Cronômetro pausado."
+                        )
+                      }
+                    >
+                      <Pause className="h-3.5 w-3.5" aria-hidden="true" />
+                      Pausar
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      disabled={
+                        busyAction !== null ||
+                        Boolean(tribune?.running) ||
+                        tribuneSecondsLeft <= 0
+                      }
+                      onClick={() =>
+                        callMesaApi(
+                          "tribune-resume",
+                          "/api/plenario/mesa/tribune",
+                          { sessionId: session.id, action: "resume" },
+                          "Cronômetro retomado."
+                        )
+                      }
+                    >
+                      <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                      Retomar
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      disabled={busyAction !== null || session.status === "CLOSED"}
+                      onClick={() =>
+                        callMesaApi(
+                          "tribune-extend-60",
+                          "/api/plenario/mesa/tribune",
+                          { sessionId: session.id, action: "extend", extraSeconds: 60 },
+                          "Prorrogação de +1 minuto concedida ao orador."
+                        )
+                      }
+                    >
+                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                      +1 min
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      disabled={busyAction !== null || session.status === "CLOSED"}
+                      onClick={() =>
+                        callMesaApi(
+                          "tribune-extend-120",
+                          "/api/plenario/mesa/tribune",
+                          { sessionId: session.id, action: "extend", extraSeconds: 120 },
+                          "Prorrogação de +2 minutos concedida ao orador."
+                        )
+                      }
+                    >
+                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                      +2 min
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="danger"
+                      disabled={busyAction !== null}
+                      onClick={() =>
+                        callMesaApi(
+                          "tribune-stop",
+                          "/api/plenario/mesa/tribune",
+                          { sessionId: session.id, action: "stop" },
+                          "Fala encerrada e tempo real gravado no histórico e na Ata."
+                        )
+                      }
+                    >
+                      <Square className="h-3.5 w-3.5" aria-hidden="true" />
+                      Encerrar Fala
+                    </Button>
+                  </div>
+                )}
+
+                {/* Seleção de Orador + Regimental ou Tempo Personalizado */}
+                <div className="space-y-3 border-t border-line pt-3">
                   <div>
                     <label htmlFor="tribune-speaker" className="block text-xs font-bold text-ink">
                       Orador(a)
@@ -451,77 +639,175 @@ export function MesaConsoleView({ initialSnapshot }: { initialSnapshot: MesaSnap
                       ))}
                     </select>
                   </div>
+
+                  {/* Botões Rápidos de Tempo (Regimental ou Personalizado) */}
+                  <div>
+                    <p className="mb-1.5 text-xs font-bold text-ink">
+                      Duração da Fala (Regimental ou Personalizada)
+                    </p>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Button
+                        size="sm"
+                        variant={customMinutes === null ? "primary" : "outline"}
+                        onClick={() => {
+                          setCustomMinutes(null);
+                          setCustomMinutesInput("");
+                        }}
+                      >
+                        Regimental
+                      </Button>
+                      {[3, 5, 10, 15].map((mins) => (
+                        <Button
+                          key={mins}
+                          size="sm"
+                          variant={customMinutes === mins ? "primary" : "outline"}
+                          onClick={() => {
+                            setCustomMinutes(mins);
+                            setCustomMinutesInput(String(mins));
+                          }}
+                        >
+                          {mins} min
+                        </Button>
+                      ))}
+                      <input
+                        type="number"
+                        min={1}
+                        max={60}
+                        aria-label="Tempo personalizado em minutos"
+                        placeholder="Min"
+                        value={customMinutesInput}
+                        onChange={(e) => {
+                          const raw = e.target.value;
+                          setCustomMinutesInput(raw);
+                          const parsed = Number(raw);
+                          if (raw && Number.isFinite(parsed) && parsed >= 1 && parsed <= 60) {
+                            setCustomMinutes(Math.round(parsed));
+                          } else {
+                            setCustomMinutes(null);
+                          }
+                        }}
+                        className="min-h-[36px] w-20 rounded-lg border border-line bg-surface-elevated px-2.5 py-1 text-xs font-semibold text-ink tabular-nums"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      variant="success"
+                      disabled={busyAction !== null || session.status === "CLOSED" || !speakerId}
+                      onClick={() =>
+                        callMesaApi(
+                          "tribune-start",
+                          "/api/plenario/mesa/tribune",
+                          buildStartPayload(speakerId),
+                          "Cronômetro da tribuna iniciado e sincronizado na TV."
+                        )
+                      }
+                    >
+                      <Play className="h-4 w-4" aria-hidden="true" />
+                      Iniciar Fala
+                    </Button>
+                    <Button
+                      variant="outline"
+                      disabled={busyAction !== null || session.status === "CLOSED" || !speakerId}
+                      onClick={() =>
+                        callMesaApi(
+                          "tribune-queue-add",
+                          "/api/plenario/mesa/tribune",
+                          {
+                            sessionId: session.id,
+                            action: "queue_add",
+                            speakerId,
+                            speechType,
+                          },
+                          "Vereador inscrito na fila de oradores."
+                        )
+                      }
+                    >
+                      <UserPlus className="h-4 w-4" aria-hidden="true" />
+                      Inscrever na Fila
+                    </Button>
+                  </div>
                 </div>
 
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    variant="success"
-                    disabled={busyAction !== null || session.status === "CLOSED"}
-                    onClick={() =>
-                      callMesaApi(
-                        "tribune-start",
-                        "/api/plenario/mesa/tribune",
-                        {
-                          sessionId: session.id,
-                          action: "start",
-                          speakerId,
-                          speechType,
-                        },
-                        "Cronômetro da tribuna iniciado."
-                      )
-                    }
-                  >
-                    <Play className="h-4 w-4" aria-hidden="true" />
-                    Iniciar
-                  </Button>
-                  <Button
-                    variant="outline"
-                    disabled={busyAction !== null || !tribune?.running}
-                    onClick={() =>
-                      callMesaApi(
-                        "tribune-pause",
-                        "/api/plenario/mesa/tribune",
-                        { sessionId: session.id, action: "pause" },
-                        "Cronômetro pausado."
-                      )
-                    }
-                  >
-                    <Pause className="h-4 w-4" aria-hidden="true" />
-                    Pausar
-                  </Button>
-                  <Button
-                    variant="primary"
-                    disabled={
-                      busyAction !== null ||
-                      Boolean(tribune?.running) ||
-                      (tribune?.remainingSeconds ?? 0) <= 0
-                    }
-                    onClick={() =>
-                      callMesaApi(
-                        "tribune-resume",
-                        "/api/plenario/mesa/tribune",
-                        { sessionId: session.id, action: "resume" },
-                        "Cronômetro retomado."
-                      )
-                    }
-                  >
-                    Retomar
-                  </Button>
-                  <Button
-                    variant="danger"
-                    disabled={busyAction !== null}
-                    onClick={() =>
-                      callMesaApi(
-                        "tribune-stop",
-                        "/api/plenario/mesa/tribune",
-                        { sessionId: session.id, action: "stop" },
-                        "Fala na tribuna encerrada."
-                      )
-                    }
-                  >
-                    <Square className="h-4 w-4" aria-hidden="true" />
-                    Zerar
-                  </Button>
+                {/* Painel da Fila de Oradores */}
+                <div className="space-y-2.5 border-t border-line pt-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-civic-950">
+                      <ListOrdered className="h-4 w-4 text-amber-700" aria-hidden="true" />
+                      Fila de Oradores ({snapshot.speechQueue.length})
+                    </p>
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      disabled={
+                        busyAction !== null ||
+                        session.status === "CLOSED" ||
+                        snapshot.speechQueue.length === 0
+                      }
+                      onClick={() =>
+                        callMesaApi(
+                          "tribune-call-next",
+                          "/api/plenario/mesa/tribune",
+                          {
+                            sessionId: session.id,
+                            action: "queue_call_next",
+                            ...(customMinutes !== null ? { customMinutes } : {}),
+                          },
+                          "Próximo orador da fila chamado à tribuna."
+                        )
+                      }
+                    >
+                      <Mic className="h-3.5 w-3.5" aria-hidden="true" />
+                      Chamar Próximo
+                    </Button>
+                  </div>
+
+                  {snapshot.speechQueue.length === 0 ? (
+                    <p className="rounded-lg border border-dashed border-line bg-surface-muted/40 px-3 py-2 text-xs text-ink-muted">
+                      Nenhum vereador inscrito na fila. Vereadores também podem pedir a palavra pelo celular.
+                    </p>
+                  ) : (
+                    <ol className="space-y-1.5">
+                      {snapshot.speechQueue.map((entry, idx) => (
+                        <li
+                          key={entry.id}
+                          className="flex items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate font-bold text-ink">
+                              {idx + 1}º {entry.parliamentaryName} ({entry.party})
+                            </p>
+                            <p className="truncate text-[11px] text-ink-muted">
+                              {entry.speechType}
+                            </p>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-1">
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              aria-label={`Remover ${entry.parliamentaryName} da fila`}
+                              disabled={busyAction !== null}
+                              onClick={() =>
+                                callMesaApi(
+                                  `queue-remove-${entry.id}`,
+                                  "/api/plenario/mesa/tribune",
+                                  {
+                                    sessionId: session.id,
+                                    action: "queue_remove",
+                                    queueEntryId: entry.id,
+                                  },
+                                  `${entry.parliamentaryName} removido(a) da fila de oradores.`
+                                )
+                              }
+                            >
+                              <X className="h-3.5 w-3.5" aria-hidden="true" />
+                            </Button>
+                          </div>
+                        </li>
+                      ))}
+                    </ol>
+                  )}
                 </div>
               </CardContent>
             </Card>
@@ -741,48 +1027,93 @@ export function MesaConsoleView({ initialSnapshot }: { initialSnapshot: MesaSnap
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {snapshot.councilors.map((c) => (
-                    <div
-                      key={c.councilorId}
-                      className="flex items-center justify-between gap-2 rounded-lg border border-line px-3 py-2 text-xs"
-                    >
-                      <div>
-                        <p className="font-bold text-ink">{c.parliamentaryName}</p>
-                        <p className="text-ink-muted">
-                          {c.party}
-                          {c.boardRole === "PRESIDENT" ? " • Presidente" : ""}
-                          {c.isPartyLeader ? " • Líder" : ""}
-                        </p>
+                <div className="grid gap-2.5 sm:grid-cols-2">
+                  {snapshot.councilors.map((c) => {
+                    const liveSec = c.isSpeakingNow
+                      ? c.totalSpeechSeconds + elapsedSinceSnapshot
+                      : c.totalSpeechSeconds;
+                    const isPresentOrImpeded =
+                      c.attendanceStatus === "PRESENT" || c.attendanceStatus === "IMPEDED";
+
+                    return (
+                      <div
+                        key={c.councilorId}
+                        className={`flex flex-col justify-between gap-2 rounded-lg border px-3 py-2.5 text-xs ${
+                          c.isSpeakingNow
+                            ? "border-emerald-400 bg-emerald-50/70"
+                            : "border-line bg-surface-elevated"
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="truncate font-bold text-ink">{c.parliamentaryName}</p>
+                            <p className="truncate text-ink-muted">
+                              {c.party}
+                              {c.boardRole === "PRESIDENT" ? " • Presidente" : ""}
+                              {c.isPartyLeader ? " • Líder" : ""}
+                            </p>
+                          </div>
+                          <div className="flex shrink-0 flex-col items-end gap-1">
+                            <Badge
+                              variant={
+                                c.attendanceStatus === "PRESENT"
+                                  ? "green"
+                                  : c.attendanceStatus === "IMPEDED"
+                                    ? "orange"
+                                    : "slate"
+                              }
+                            >
+                              {ATTENDANCE_STATUS_LABELS[c.attendanceStatus]}
+                            </Badge>
+                            {c.vote && (
+                              <Badge
+                                variant={
+                                  c.vote === "YES"
+                                    ? "green"
+                                    : c.vote === "NO"
+                                      ? "red"
+                                      : "yellow"
+                                }
+                              >
+                                Voto: {VOTE_CHOICE_LABELS[c.vote]}
+                              </Badge>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/70 pt-2">
+                          <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-ink-muted tabular-nums">
+                            <Mic className="h-3 w-3 text-amber-700" aria-hidden="true" />
+                            {formatMmSs(liveSec)} ({c.speechesCount}{" "}
+                            {c.speechesCount === 1 ? "fala" : "falas"})
+                          </span>
+                          {c.isSpeakingNow ? (
+                            <Badge variant="green" dot>
+                              Na Tribuna
+                            </Badge>
+                          ) : (
+                            <Button
+                              size="sm"
+                              variant={isPresentOrImpeded ? "secondary" : "outline"}
+                              disabled={busyAction !== null || session.status === "CLOSED"}
+                              onClick={() => {
+                                setSpeakerId(c.councilorId);
+                                void callMesaApi(
+                                  `give-floor-${c.councilorId}`,
+                                  "/api/plenario/mesa/tribune",
+                                  buildStartPayload(c.councilorId),
+                                  `Palavra concedida a ${c.parliamentaryName}.`
+                                );
+                              }}
+                            >
+                              <Mic className="h-3.5 w-3.5" aria-hidden="true" />
+                              Dar a Palavra
+                            </Button>
+                          )}
+                        </div>
                       </div>
-                      <div className="flex flex-col items-end gap-1">
-                        <Badge
-                          variant={
-                            c.attendanceStatus === "PRESENT"
-                              ? "green"
-                              : c.attendanceStatus === "IMPEDED"
-                                ? "orange"
-                                : "slate"
-                          }
-                        >
-                          {ATTENDANCE_STATUS_LABELS[c.attendanceStatus]}
-                        </Badge>
-                        {c.vote && (
-                          <Badge
-                            variant={
-                              c.vote === "YES"
-                                ? "green"
-                                : c.vote === "NO"
-                                  ? "red"
-                                  : "yellow"
-                            }
-                          >
-                            Voto: {VOTE_CHOICE_LABELS[c.vote]}
-                          </Badge>
-                        )}
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </CardContent>
             </Card>
@@ -914,6 +1245,69 @@ export function MesaConsoleView({ initialSnapshot }: { initialSnapshot: MesaSnap
               </CardContent>
             </Card>
           </div>
+
+          {/* 4. Resumo de Tempo de Fala por Vereador na Sessão */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <Mic className="h-5 w-5 text-amber-700" aria-hidden="true" />
+                Tempo de Fala por Vereador na Sessão
+              </CardTitle>
+              <CardDescription>
+                Acumulado em tempo real para conferência da Mesa Diretora e geração automática da Ata.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[480px] text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-line text-[11px] uppercase tracking-wider text-ink-muted">
+                      <th className="px-3 py-2 font-bold">Parlamentar</th>
+                      <th className="px-3 py-2 font-bold">Partido</th>
+                      <th className="px-3 py-2 font-bold">Situação</th>
+                      <th className="px-3 py-2 text-right font-bold">Falas</th>
+                      <th className="px-3 py-2 text-right font-bold">Tempo Total</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line/60">
+                    {sortedSpeechRanking.map((c) => {
+                      const liveSec = c.isSpeakingNow
+                        ? c.totalSpeechSeconds + elapsedSinceSnapshot
+                        : c.totalSpeechSeconds;
+                      return (
+                        <tr
+                          key={c.councilorId}
+                          className={c.isSpeakingNow ? "bg-emerald-50/70" : undefined}
+                        >
+                          <td className="px-3 py-2.5 font-bold text-ink">
+                            {c.parliamentaryName}
+                          </td>
+                          <td className="px-3 py-2.5 text-ink-muted">{c.party}</td>
+                          <td className="px-3 py-2.5">
+                            {c.isSpeakingNow ? (
+                              <Badge variant="green" dot>
+                                Falando Agora
+                              </Badge>
+                            ) : c.isInSpeechQueue ? (
+                              <Badge variant="yellow">Na Fila</Badge>
+                            ) : (
+                              <span className="text-ink-muted">—</span>
+                            )}
+                          </td>
+                          <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-ink">
+                            {c.speechesCount}
+                          </td>
+                          <td className="px-3 py-2.5 text-right font-mono font-extrabold tabular-nums text-civic-950">
+                            {formatMmSs(liveSec)}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </CardContent>
+          </Card>
         </>
       )}
     </div>

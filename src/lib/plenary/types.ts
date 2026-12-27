@@ -12,6 +12,7 @@ import type {
   SessionPhase,
   SessionStatus,
   SessionType,
+  SpeechStatus,
   TramitationRegime,
   TvDisplayMode,
   VoteOrigin,
@@ -27,6 +28,7 @@ export interface TribuneSpeechOption {
 }
 
 export interface TribuneStateSnapshot {
+  activeSpeechLogId: string | null;
   speakerId: string | null;
   speakerName: string | null;
   speakerParty: string | null;
@@ -34,9 +36,39 @@ export interface TribuneStateSnapshot {
   speechType: string | null;
   leaderBonusApplied: boolean;
   durationSeconds: number;
+  allocatedSeconds: number;
   remainingSeconds: number;
+  usedSecondsLive: number;
+  extraSeconds: number;
+  isOvertime: boolean;
   running: boolean;
   startedAt: string | null;
+}
+
+export interface SpeechQueueItemSnapshot {
+  id: string;
+  councilorId: string;
+  parliamentaryName: string;
+  party: string;
+  isPartyLeader: boolean;
+  speechType: string;
+  queueOrder: number;
+  status: SpeechStatus;
+  createdAt: string;
+}
+
+export interface SpeechHistoryItemSnapshot {
+  id: string;
+  councilorId: string;
+  parliamentaryName: string;
+  party: string;
+  speechType: string;
+  status: SpeechStatus;
+  allocatedSeconds: number;
+  usedSeconds: number;
+  extraSeconds: number;
+  startedAt: string | null;
+  endedAt: string | null;
 }
 
 export interface TvCouncilorSlot {
@@ -50,6 +82,10 @@ export interface TvCouncilorSlot {
   vote: PlenaryVoteChoice | null;
   isPresidentCastingVote: boolean;
   rectificationCount: number;
+  isSpeakingNow: boolean;
+  totalSpeechSeconds: number;
+  speechesCount: number;
+  isInSpeechQueue: boolean;
 }
 
 export interface TvAgendaItemSnapshot {
@@ -145,6 +181,8 @@ export interface PublicTvSnapshot {
     hasDeliberationQuorum: boolean;
   };
   councilors: TvCouncilorSlot[];
+  speechQueue: SpeechQueueItemSnapshot[];
+  speechHistory: SpeechHistoryItemSnapshot[];
   activeAgendaItem: TvAgendaItemSnapshot | null;
   agendaSummary: Array<{
     id: string;
@@ -262,6 +300,10 @@ export interface VereadorSnapshot {
   activeAgendaItem: VereadorAgendaDetail | null;
   agendaItems: VereadorAgendaDetail[];
   myCommittees: VereadorCommitteeItem[];
+  speechQueue: SpeechQueueItemSnapshot[];
+  mySpeechQueueEntry: SpeechQueueItemSnapshot | null;
+  myTotalSpeechSeconds: number;
+  mySpeechesCount: number;
 }
 
 export const SESSION_PHASE_LABELS: Record<SessionPhase, string> = {

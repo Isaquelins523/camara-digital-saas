@@ -233,6 +233,13 @@ enum MinutesStatus {
   FINALIZED_PUBLISHED
 }
 
+enum SpeechStatus {
+  QUEUED
+  SPEAKING
+  COMPLETED
+  CANCELLED
+}
+
 enum PntpLevel {
   ESSENTIAL
   MANDATORY
@@ -438,6 +445,7 @@ model Chamber {
   sessionAgendaItems      SessionAgendaItem[]
   plenaryVotes            PlenaryVote[]
   sessionMinutes          SessionMinutes[]
+  sessionSpeechLogs       SessionSpeechLog[]
   pntpCriteria            PntpCriterion[]
   nonOccurrenceDeclarations NonOccurrenceDeclaration[]
   pntpAlerts              PntpAlertNotification[]
@@ -585,6 +593,7 @@ model CouncilorProfile {
   sessionAttendances     SessionAttendance[]
   plenaryVotes           PlenaryVote[]
   tribuneSessions        LegislativeSession[]  @relation("TribuneSpeaker")
+  speechLogs             SessionSpeechLog[]
 
   @@index([chamberId, isActive])
   @@index([chamberId, boardRole])
@@ -849,9 +858,34 @@ model LegislativeSession {
   attendances SessionAttendance[]
   agendaItems SessionAgendaItem[]
   minutes     SessionMinutes?
+  speechLogs  SessionSpeechLog[]
 
   @@unique([chamberId, type, number, year])
   @@index([chamberId, status, scheduledAt])
+}
+
+model SessionSpeechLog {
+  id               String             @id @default(cuid())
+  chamberId        String
+  chamber          Chamber            @relation(fields: [chamberId], references: [id], onDelete: Cascade)
+  sessionId        String
+  session          LegislativeSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  councilorId      String
+  councilor        CouncilorProfile   @relation(fields: [councilorId], references: [id], onDelete: Cascade)
+  speechType       String
+  status           SpeechStatus       @default(QUEUED)
+  queueOrder       Int                @default(0)
+  allocatedSeconds Int                @default(0)
+  usedSeconds      Int                @default(0)
+  extraSeconds     Int                @default(0)
+  startedAt        DateTime?
+  endedAt          DateTime?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  @@index([chamberId, sessionId])
+  @@index([chamberId, sessionId, status])
+  @@index([chamberId, councilorId])
 }
 
 model SessionAttendance {

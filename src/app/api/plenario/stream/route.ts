@@ -59,7 +59,13 @@ export async function GET(request: NextRequest) {
             votingStatus: snapshot.activeAgendaItem?.votingStatus ?? null,
             result: snapshot.activeAgendaItem?.result ?? null,
             present: snapshot.quorum.presentCount,
+            tribuneSpeakerId: snapshot.session?.tribune.speakerId ?? null,
             tribuneRunning: snapshot.session?.tribune.running ?? false,
+            tribuneAllocated: snapshot.session?.tribune.allocatedSeconds ?? 0,
+            tribuneExtra: snapshot.session?.tribune.extraSeconds ?? 0,
+            tribuneOvertime: snapshot.session?.tribune.isOvertime ?? false,
+            queueSig: snapshot.speechQueue.map((q) => q.id).join(","),
+            historyCount: snapshot.speechHistory.length,
           });
 
           if (!force && signature === lastSignature) {

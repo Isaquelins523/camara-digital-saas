@@ -13,8 +13,10 @@ import {
 import { ensureSessionQrToken } from "./qr";
 import {
   computeLiveTribuneRemainingSeconds,
+  computeRunningSegmentElapsedSeconds,
   computeTribuneSeconds,
   parseTribuneConfig,
+  resolveTribuneSpeechOption,
 } from "./tribune";
 import type {
   AttendanceStatus,
@@ -576,16 +578,51 @@ export async function manageSessionLifecycle(params: {
     );
   }
 
-  const updated = await prisma.legislativeSession.update({
-    where: { id: session.id },
-    data: {
-      status: "CLOSED",
-      endedAt: now,
-      attendanceOpen: false,
-      tribuneRunning: false,
-      tribuneStartedAt: null,
-      tvMode: "IDLE",
-    },
+  const elapsedSegment = computeRunningSegmentElapsedSeconds({
+    tribuneRunning: session.tribuneRunning,
+    tribuneStartedAt: session.tribuneStartedAt,
+    nowMs: now.getTime(),
+  });
+
+  const updated = await prisma.$transaction(async (tx) => {
+    const activeSpeeches = await tx.sessionSpeechLog.findMany({
+      where: { chamberId, sessionId: session.id, status: "SPEAKING" },
+    });
+    for (const log of activeSpeeches) {
+      await tx.sessionSpeechLog.update({
+        where: { id: log.id },
+        data: {
+          status: "COMPLETED",
+          usedSeconds: Math.max(0, log.usedSeconds + elapsedSegment),
+          endedAt: now,
+        },
+      });
+    }
+
+    await tx.sessionSpeechLog.updateMany({
+      where: { chamberId, sessionId: session.id, status: "QUEUED" },
+      data: {
+        status: "CANCELLED",
+        endedAt: now,
+      },
+    });
+
+    return tx.legislativeSession.update({
+      where: { id: session.id },
+      data: {
+        status: "CLOSED",
+        endedAt: now,
+        attendanceOpen: false,
+        tribuneSpeakerId: null,
+        tribuneSpeechType: null,
+        tribuneLeaderBonusApplied: false,
+        tribuneDurationSeconds: null,
+        tribuneRemainingSeconds: 0,
+        tribuneRunning: false,
+        tribuneStartedAt: null,
+        tvMode: "IDLE",
+      },
+    });
   });
 
   await createAuditLog({
@@ -608,14 +645,26 @@ export async function manageSessionLifecycle(params: {
 }
 
 /**
- * Cronômetro oficial da Tribuna (RI Art. 156 + Art. 82 com +1/3 automático para Líder Partidário).
+ * Cronômetro oficial da Tribuna (RI Art. 156 + Art. 82 com +1/3 automático para Líder Partidário),
+ * controle de prorrogações, histórico real de fala por vereador (`SessionSpeechLog`) e fila de oradores.
  */
 export async function manageTribuneTimer(params: {
   actor: ActorContext;
   sessionId: string;
-  action: "start" | "pause" | "resume" | "stop";
+  action:
+    | "start"
+    | "pause"
+    | "resume"
+    | "extend"
+    | "stop"
+    | "queue_add"
+    | "queue_remove"
+    | "queue_call_next";
   speakerId?: string;
   speechType?: string;
+  customMinutes?: number;
+  extraSeconds?: number;
+  queueEntryId?: string;
   nowMs?: number;
 }) {
   const chamberId = assertChamberId(params.actor.chamberId);
@@ -634,51 +683,159 @@ export async function manageTribuneTimer(params: {
     throw new PlenaryActionError(409, "Sessão já encerrada.");
   }
 
-  if (params.action === "start") {
-    if (!params.speakerId || !params.speechType) {
-      throw new PlenaryActionError(
-        400,
-        "Informe o vereador orador (`speakerId`) e o tipo de fala (`speechType`)."
-      );
-    }
+  const tribuneCfg = parseTribuneConfig(config.tribuneTimesJson);
 
+  const startSpeechForSpeaker = async (startParams: {
+    targetSpeakerId: string;
+    speechTypeInput?: string;
+    customMinutes?: number;
+    promoteQueueEntryId?: string;
+  }) => {
     const speaker = await prisma.councilorProfile.findFirst({
-      where: { id: params.speakerId, chamberId, isActive: true },
+      where: { id: startParams.targetSpeakerId, chamberId, isActive: true },
     });
     if (!speaker) {
       throw new PlenaryActionError(404, "Vereador orador não encontrado nesta Câmara.");
     }
 
-    const tribuneCfg = parseTribuneConfig(config.tribuneTimesJson);
-    const option = tribuneCfg.options.find((o) => o.key === params.speechType);
-    if (!option) {
-      throw new PlenaryActionError(
-        400,
-        `Tipo de fala inválido (${params.speechType}). Utilize os tempos configurados no Regimento.`
+    let totalSeconds: number;
+    let speechLabel: string;
+    let leaderBonusApplied = false;
+
+    if (
+      typeof startParams.customMinutes === "number" &&
+      Number.isFinite(startParams.customMinutes)
+    ) {
+      if (startParams.customMinutes < 1 || startParams.customMinutes > 60) {
+        throw new PlenaryActionError(
+          400,
+          "O tempo personalizado da tribuna deve ficar entre 1 e 60 minutos."
+        );
+      }
+      const matchedOpt = resolveTribuneSpeechOption(
+        tribuneCfg.options,
+        startParams.speechTypeInput
       );
+      totalSeconds = Math.round(startParams.customMinutes * 60);
+      speechLabel =
+        matchedOpt?.label ??
+        (startParams.speechTypeInput?.trim()
+          ? startParams.speechTypeInput.trim()
+          : `Pronunciamento (${startParams.customMinutes} min)`);
+      leaderBonusApplied = false;
+    } else {
+      if (!startParams.speechTypeInput) {
+        throw new PlenaryActionError(
+          400,
+          "Informe o tipo de fala (`speechType`) ou o tempo personalizado em minutos (`customMinutes`)."
+        );
+      }
+      const option = resolveTribuneSpeechOption(
+        tribuneCfg.options,
+        startParams.speechTypeInput
+      );
+      if (!option) {
+        throw new PlenaryActionError(
+          400,
+          `Tipo de fala inválido (${startParams.speechTypeInput}). Utilize os tempos configurados no Regimento.`
+        );
+      }
+      totalSeconds = computeTribuneSeconds(
+        option.baseSeconds,
+        speaker.isPartyLeader,
+        tribuneCfg.leaderBonusFraction
+      );
+      leaderBonusApplied = speaker.isPartyLeader;
+      speechLabel = speaker.isPartyLeader
+        ? `${option.label} (+1/3 Líder)`
+        : option.label;
     }
 
-    const totalSeconds = computeTribuneSeconds(
-      option.baseSeconds,
-      speaker.isPartyLeader,
-      tribuneCfg.leaderBonusFraction
-    );
-    const speechLabel = speaker.isPartyLeader
-      ? `${option.label} (+1/3 Líder)`
-      : option.label;
+    const elapsedPrevious = computeRunningSegmentElapsedSeconds({
+      tribuneRunning: session.tribuneRunning,
+      tribuneStartedAt: session.tribuneStartedAt,
+      nowMs,
+    });
 
-    const updated = await prisma.legislativeSession.update({
-      where: { id: session.id },
-      data: {
-        tribuneSpeakerId: speaker.id,
-        tribuneSpeechType: speechLabel,
-        tribuneLeaderBonusApplied: speaker.isPartyLeader,
-        tribuneDurationSeconds: totalSeconds,
-        tribuneRemainingSeconds: totalSeconds,
-        tribuneStartedAt: now,
-        tribuneRunning: true,
-        tvMode: session.tvMode === "VOTING" ? session.tvMode : "DISCUSSION",
-      },
+    const { updatedSession, activeLog } = await prisma.$transaction(async (tx) => {
+      // Encerra qualquer fala anterior ainda aberta gravando o tempo real utilizado
+      const openSpeeches = await tx.sessionSpeechLog.findMany({
+        where: { chamberId, sessionId: session.id, status: "SPEAKING" },
+      });
+      for (const prev of openSpeeches) {
+        await tx.sessionSpeechLog.update({
+          where: { id: prev.id },
+          data: {
+            status: "COMPLETED",
+            usedSeconds: Math.max(0, prev.usedSeconds + elapsedPrevious),
+            endedAt: now,
+          },
+        });
+      }
+
+      // Promove item da fila (se o orador estiver inscrito) ou cria novo registro de fala
+      const existingQueued = startParams.promoteQueueEntryId
+        ? await tx.sessionSpeechLog.findFirst({
+            where: {
+              id: startParams.promoteQueueEntryId,
+              chamberId,
+              sessionId: session.id,
+              status: "QUEUED",
+            },
+          })
+        : await tx.sessionSpeechLog.findFirst({
+            where: {
+              chamberId,
+              sessionId: session.id,
+              councilorId: speaker.id,
+              status: "QUEUED",
+            },
+            orderBy: [{ queueOrder: "asc" }, { createdAt: "asc" }],
+          });
+
+      const speechLog = existingQueued
+        ? await tx.sessionSpeechLog.update({
+            where: { id: existingQueued.id },
+            data: {
+              speechType: speechLabel,
+              status: "SPEAKING",
+              allocatedSeconds: totalSeconds,
+              usedSeconds: 0,
+              extraSeconds: 0,
+              startedAt: now,
+              endedAt: null,
+            },
+          })
+        : await tx.sessionSpeechLog.create({
+            data: {
+              chamberId,
+              sessionId: session.id,
+              councilorId: speaker.id,
+              speechType: speechLabel,
+              status: "SPEAKING",
+              queueOrder: 0,
+              allocatedSeconds: totalSeconds,
+              usedSeconds: 0,
+              extraSeconds: 0,
+              startedAt: now,
+            },
+          });
+
+      const updated = await tx.legislativeSession.update({
+        where: { id: session.id },
+        data: {
+          tribuneSpeakerId: speaker.id,
+          tribuneSpeechType: speechLabel,
+          tribuneLeaderBonusApplied: leaderBonusApplied,
+          tribuneDurationSeconds: totalSeconds,
+          tribuneRemainingSeconds: totalSeconds,
+          tribuneStartedAt: now,
+          tribuneRunning: true,
+          tvMode: session.tvMode === "VOTING" ? session.tvMode : "DISCUSSION",
+        },
+      });
+
+      return { updatedSession: updated, activeLog: speechLog };
     });
 
     await createAuditLog({
@@ -686,15 +843,18 @@ export async function manageTribuneTimer(params: {
       userId: params.actor.userId,
       userRole: params.actor.userRole,
       action: "PLENARY_TRIBUNE_STARTED",
-      entityType: "LegislativeSession",
-      entityId: session.id,
+      entityType: "SessionSpeechLog",
+      entityId: activeLog.id,
       ipAddress: params.actor.ipAddress,
       userAgent: params.actor.userAgent,
       payload: {
+        sessionId: session.id,
         speakerId: speaker.id,
         speakerName: speaker.parliamentaryName,
         isPartyLeader: speaker.isPartyLeader,
-        speechType: params.speechType,
+        leaderBonusApplied,
+        speechType: speechLabel,
+        customMinutes: startParams.customMinutes ?? null,
         totalSeconds,
       },
     });
@@ -703,13 +863,34 @@ export async function manageTribuneTimer(params: {
       type: "TRIBUNE_UPDATED",
       chamberId,
       sessionId: session.id,
-      payload: { action: "start", speakerId: speaker.id, totalSeconds },
+      payload: {
+        action: "start",
+        speakerId: speaker.id,
+        speechLogId: activeLog.id,
+        totalSeconds,
+      },
     });
 
-    return updated;
+    return updatedSession;
+  };
+
+  if (params.action === "start") {
+    if (!params.speakerId) {
+      throw new PlenaryActionError(400, "Informe o vereador orador (`speakerId`).");
+    }
+    return startSpeechForSpeaker({
+      targetSpeakerId: params.speakerId,
+      speechTypeInput: params.speechType,
+      customMinutes: params.customMinutes,
+    });
   }
 
   if (params.action === "pause") {
+    const elapsedSegment = computeRunningSegmentElapsedSeconds({
+      tribuneRunning: session.tribuneRunning,
+      tribuneStartedAt: session.tribuneStartedAt,
+      nowMs,
+    });
     const remaining = computeLiveTribuneRemainingSeconds({
       tribuneRemainingSeconds: session.tribuneRemainingSeconds,
       tribuneDurationSeconds: session.tribuneDurationSeconds,
@@ -718,13 +899,30 @@ export async function manageTribuneTimer(params: {
       nowMs,
     });
 
-    const updated = await prisma.legislativeSession.update({
-      where: { id: session.id },
-      data: {
-        tribuneRemainingSeconds: remaining,
-        tribuneStartedAt: null,
-        tribuneRunning: false,
-      },
+    const updated = await prisma.$transaction(async (tx) => {
+      if (elapsedSegment > 0) {
+        const activeLog = await tx.sessionSpeechLog.findFirst({
+          where: { chamberId, sessionId: session.id, status: "SPEAKING" },
+          orderBy: { startedAt: "desc" },
+        });
+        if (activeLog) {
+          await tx.sessionSpeechLog.update({
+            where: { id: activeLog.id },
+            data: {
+              usedSeconds: Math.max(0, activeLog.usedSeconds + elapsedSegment),
+            },
+          });
+        }
+      }
+
+      return tx.legislativeSession.update({
+        where: { id: session.id },
+        data: {
+          tribuneRemainingSeconds: remaining,
+          tribuneStartedAt: null,
+          tribuneRunning: false,
+        },
+      });
     });
 
     publishPlenaryEvent({
@@ -739,7 +937,10 @@ export async function manageTribuneTimer(params: {
   if (params.action === "resume") {
     const remaining = session.tribuneRemainingSeconds ?? 0;
     if (remaining <= 0) {
-      throw new PlenaryActionError(409, "Não há tempo restante na tribuna para retomar.");
+      throw new PlenaryActionError(
+        409,
+        "Não há tempo restante na tribuna para retomar. Utilize a prorrogação (+1 min ou +2 min)."
+      );
     }
 
     const updated = await prisma.legislativeSession.update({
@@ -759,14 +960,307 @@ export async function manageTribuneTimer(params: {
     return updated;
   }
 
+  if (params.action === "extend") {
+    const extraSeconds = Math.round(params.extraSeconds ?? 60);
+    if (!Number.isFinite(extraSeconds) || extraSeconds < 10 || extraSeconds > 1800) {
+      throw new PlenaryActionError(
+        400,
+        "Informe um acréscimo válido entre 10 segundos e 30 minutos (`extraSeconds`)."
+      );
+    }
+    if (!session.tribuneSpeakerId) {
+      throw new PlenaryActionError(
+        409,
+        "Nenhum orador ativo na tribuna para receber prorrogação de tempo."
+      );
+    }
+
+    const elapsedSegment = computeRunningSegmentElapsedSeconds({
+      tribuneRunning: session.tribuneRunning,
+      tribuneStartedAt: session.tribuneStartedAt,
+      nowMs,
+    });
+    const liveRemainingBefore = computeLiveTribuneRemainingSeconds({
+      tribuneRemainingSeconds: session.tribuneRemainingSeconds,
+      tribuneDurationSeconds: session.tribuneDurationSeconds,
+      tribuneRunning: session.tribuneRunning,
+      tribuneStartedAt: session.tribuneStartedAt,
+      nowMs,
+    });
+    const nextRemaining = liveRemainingBefore + extraSeconds;
+    const nextDuration = (session.tribuneDurationSeconds ?? liveRemainingBefore) + extraSeconds;
+
+    const { updatedSession, activeLogId } = await prisma.$transaction(async (tx) => {
+      const activeLog = await tx.sessionSpeechLog.findFirst({
+        where: { chamberId, sessionId: session.id, status: "SPEAKING" },
+        orderBy: { startedAt: "desc" },
+      });
+      if (activeLog) {
+        await tx.sessionSpeechLog.update({
+          where: { id: activeLog.id },
+          data: {
+            allocatedSeconds: activeLog.allocatedSeconds + extraSeconds,
+            extraSeconds: activeLog.extraSeconds + extraSeconds,
+            usedSeconds: Math.max(0, activeLog.usedSeconds + elapsedSegment),
+          },
+        });
+      }
+
+      const updated = await tx.legislativeSession.update({
+        where: { id: session.id },
+        data: {
+          tribuneDurationSeconds: nextDuration,
+          tribuneRemainingSeconds: nextRemaining,
+          tribuneStartedAt: session.tribuneRunning ? now : null,
+          tribuneRunning: session.tribuneRunning,
+        },
+      });
+
+      return { updatedSession: updated, activeLogId: activeLog?.id ?? session.id };
+    });
+
+    await createAuditLog({
+      chamberId,
+      userId: params.actor.userId,
+      userRole: params.actor.userRole,
+      action: "PLENARY_TRIBUNE_EXTENDED",
+      entityType: "SessionSpeechLog",
+      entityId: activeLogId,
+      ipAddress: params.actor.ipAddress,
+      userAgent: params.actor.userAgent,
+      payload: {
+        sessionId: session.id,
+        speakerId: session.tribuneSpeakerId,
+        extraSeconds,
+        nextDuration,
+        nextRemaining,
+      },
+    });
+
+    publishPlenaryEvent({
+      type: "TRIBUNE_UPDATED",
+      chamberId,
+      sessionId: session.id,
+      payload: {
+        action: "extend",
+        extraSeconds,
+        remainingSeconds: nextRemaining,
+        durationSeconds: nextDuration,
+      },
+    });
+    return updatedSession;
+  }
+
+  if (params.action === "queue_add") {
+    if (!params.speakerId) {
+      throw new PlenaryActionError(400, "Informe o vereador (`speakerId`) para adicionar à fila.");
+    }
+    const speaker = await prisma.councilorProfile.findFirst({
+      where: { id: params.speakerId, chamberId, isActive: true },
+    });
+    if (!speaker) {
+      throw new PlenaryActionError(404, "Vereador(a) não encontrado(a) nesta Câmara.");
+    }
+    if (session.tribuneSpeakerId === speaker.id) {
+      throw new PlenaryActionError(409, "Este vereador já está falando na tribuna neste momento.");
+    }
+
+    const existingQueued = await prisma.sessionSpeechLog.findFirst({
+      where: {
+        chamberId,
+        sessionId: session.id,
+        councilorId: speaker.id,
+        status: "QUEUED",
+      },
+    });
+    if (existingQueued) {
+      throw new PlenaryActionError(409, "Este vereador já está inscrito na fila de oradores.");
+    }
+
+    const matchedOpt = resolveTribuneSpeechOption(tribuneCfg.options, params.speechType);
+    const speechLabel =
+      matchedOpt?.label ??
+      (params.speechType?.trim() ? params.speechType.trim() : "Pronunciamento na Tribuna");
+
+    const { entry, updatedSession } = await prisma.$transaction(async (tx) => {
+      const lastQueued = await tx.sessionSpeechLog.findFirst({
+        where: { chamberId, sessionId: session.id, status: "QUEUED" },
+        orderBy: { queueOrder: "desc" },
+        select: { queueOrder: true },
+      });
+      const nextOrder = (lastQueued?.queueOrder ?? 0) + 1;
+
+      const created = await tx.sessionSpeechLog.create({
+        data: {
+          chamberId,
+          sessionId: session.id,
+          councilorId: speaker.id,
+          speechType: speechLabel,
+          status: "QUEUED",
+          queueOrder: nextOrder,
+          allocatedSeconds: 0,
+          usedSeconds: 0,
+          extraSeconds: 0,
+        },
+      });
+
+      const updated = await tx.legislativeSession.update({
+        where: { id: session.id },
+        data: { updatedAt: now },
+      });
+
+      return { entry: created, updatedSession: updated };
+    });
+
+    await createAuditLog({
+      chamberId,
+      userId: params.actor.userId,
+      userRole: params.actor.userRole,
+      action: "PLENARY_SPEECH_QUEUE_ADDED",
+      entityType: "SessionSpeechLog",
+      entityId: entry.id,
+      ipAddress: params.actor.ipAddress,
+      userAgent: params.actor.userAgent,
+      payload: {
+        sessionId: session.id,
+        councilorId: speaker.id,
+        speechType: speechLabel,
+        queueOrder: entry.queueOrder,
+      },
+    });
+
+    publishPlenaryEvent({
+      type: "SPEECH_QUEUE_UPDATED",
+      chamberId,
+      sessionId: session.id,
+      payload: { action: "queue_add", entryId: entry.id, councilorId: speaker.id },
+    });
+
+    return updatedSession;
+  }
+
+  if (params.action === "queue_remove") {
+    if (!params.queueEntryId && !params.speakerId) {
+      throw new PlenaryActionError(
+        400,
+        "Informe `queueEntryId` ou `speakerId` para remover da fila de oradores."
+      );
+    }
+
+    const entry = await prisma.sessionSpeechLog.findFirst({
+      where: {
+        chamberId,
+        sessionId: session.id,
+        status: "QUEUED",
+        ...(params.queueEntryId ? { id: params.queueEntryId } : { councilorId: params.speakerId }),
+      },
+    });
+    if (!entry) {
+      throw new PlenaryActionError(404, "Inscrição na fila de oradores não encontrada.");
+    }
+
+    const updated = await prisma.$transaction(async (tx) => {
+      await tx.sessionSpeechLog.update({
+        where: { id: entry.id },
+        data: { status: "CANCELLED", endedAt: now },
+      });
+      return tx.legislativeSession.update({
+        where: { id: session.id },
+        data: { updatedAt: now },
+      });
+    });
+
+    await createAuditLog({
+      chamberId,
+      userId: params.actor.userId,
+      userRole: params.actor.userRole,
+      action: "PLENARY_SPEECH_QUEUE_REMOVED",
+      entityType: "SessionSpeechLog",
+      entityId: entry.id,
+      ipAddress: params.actor.ipAddress,
+      userAgent: params.actor.userAgent,
+      payload: { sessionId: session.id, councilorId: entry.councilorId },
+    });
+
+    publishPlenaryEvent({
+      type: "SPEECH_QUEUE_UPDATED",
+      chamberId,
+      sessionId: session.id,
+      payload: { action: "queue_remove", entryId: entry.id },
+    });
+
+    return updated;
+  }
+
+  if (params.action === "queue_call_next") {
+    const nextQueued = await prisma.sessionSpeechLog.findFirst({
+      where: { chamberId, sessionId: session.id, status: "QUEUED" },
+      orderBy: [{ queueOrder: "asc" }, { createdAt: "asc" }],
+    });
+    if (!nextQueued) {
+      throw new PlenaryActionError(409, "Não há vereadores aguardando na fila de oradores.");
+    }
+
+    const resolvedFromQueued = resolveTribuneSpeechOption(
+      tribuneCfg.options,
+      nextQueued.speechType
+    );
+    const defaultOptKey =
+      tribuneCfg.options.find((o) => o.key === "grandeExpedienteMin")?.key ??
+      tribuneCfg.options[0]?.key ??
+      "grandeExpedienteMin";
+
+    return startSpeechForSpeaker({
+      targetSpeakerId: nextQueued.councilorId,
+      speechTypeInput: params.speechType ?? resolvedFromQueued?.key ?? defaultOptKey,
+      customMinutes: params.customMinutes,
+      promoteQueueEntryId: nextQueued.id,
+    });
+  }
+
   // action === "stop"
-  const updated = await prisma.legislativeSession.update({
-    where: { id: session.id },
-    data: {
-      tribuneRunning: false,
-      tribuneStartedAt: null,
-      tribuneRemainingSeconds: 0,
-    },
+  const elapsedSegment = computeRunningSegmentElapsedSeconds({
+    tribuneRunning: session.tribuneRunning,
+    tribuneStartedAt: session.tribuneStartedAt,
+    nowMs,
+  });
+
+  const { updatedSession, completedSummary } = await prisma.$transaction(async (tx) => {
+    const openSpeeches = await tx.sessionSpeechLog.findMany({
+      where: { chamberId, sessionId: session.id, status: "SPEAKING" },
+    });
+    const completed: Array<{ id: string; councilorId: string; usedSeconds: number }> = [];
+    for (const log of openSpeeches) {
+      const finalUsedSeconds = Math.max(0, log.usedSeconds + elapsedSegment);
+      await tx.sessionSpeechLog.update({
+        where: { id: log.id },
+        data: {
+          status: "COMPLETED",
+          usedSeconds: finalUsedSeconds,
+          endedAt: now,
+        },
+      });
+      completed.push({
+        id: log.id,
+        councilorId: log.councilorId,
+        usedSeconds: finalUsedSeconds,
+      });
+    }
+
+    const updated = await tx.legislativeSession.update({
+      where: { id: session.id },
+      data: {
+        tribuneSpeakerId: null,
+        tribuneSpeechType: null,
+        tribuneLeaderBonusApplied: false,
+        tribuneDurationSeconds: null,
+        tribuneRemainingSeconds: 0,
+        tribuneRunning: false,
+        tribuneStartedAt: null,
+      },
+    });
+
+    return { updatedSession: updated, completedSummary: completed };
   });
 
   await createAuditLog({
@@ -778,14 +1272,213 @@ export async function manageTribuneTimer(params: {
     entityId: session.id,
     ipAddress: params.actor.ipAddress,
     userAgent: params.actor.userAgent,
+    payload: {
+      previousSpeakerId: session.tribuneSpeakerId,
+      completedSpeeches: completedSummary,
+    },
   });
 
   publishPlenaryEvent({
     type: "TRIBUNE_UPDATED",
     chamberId,
     sessionId: session.id,
-    payload: { action: "stop" },
+    payload: { action: "stop", completedSpeeches: completedSummary },
   });
+  return updatedSession;
+}
+
+/**
+ * Inscrição do próprio vereador na fila de oradores ("Pedir a Palavra") pelo App PWA.
+ */
+export async function requestSpeechFloor(params: {
+  actor: ActorContext;
+  councilorId: string;
+  sessionId: string;
+  speechType?: string;
+}) {
+  const chamberId = assertChamberId(params.actor.chamberId);
+  const now = new Date();
+
+  const [{ config }, councilor, session] = await Promise.all([
+    getChamberConfigOrThrow(chamberId),
+    prisma.councilorProfile.findFirst({
+      where: { id: params.councilorId, chamberId, isActive: true },
+    }),
+    prisma.legislativeSession.findFirst({
+      where: { id: params.sessionId, chamberId },
+    }),
+  ]);
+
+  if (!councilor) {
+    throw new PlenaryActionError(403, "Perfil de vereador não encontrado ou inativo nesta Câmara.");
+  }
+  if (!session) {
+    throw new PlenaryActionError(404, "Sessão legislativa não encontrada nesta Câmara.");
+  }
+  if (session.status === "CLOSED") {
+    throw new PlenaryActionError(409, "Sessão já encerrada; pedido de palavra indisponível.");
+  }
+  if (session.status === "SCHEDULED") {
+    throw new PlenaryActionError(
+      409,
+      "Aguarde a abertura da sessão pela Mesa Diretora para pedir a palavra."
+    );
+  }
+  if (session.tribuneSpeakerId === councilor.id) {
+    throw new PlenaryActionError(409, "Você já está com a palavra na tribuna neste momento.");
+  }
+
+  const existingQueued = await prisma.sessionSpeechLog.findFirst({
+    where: {
+      chamberId,
+      sessionId: session.id,
+      councilorId: councilor.id,
+      status: "QUEUED",
+    },
+  });
+  if (existingQueued) {
+    throw new PlenaryActionError(409, "Você já está inscrito na fila de oradores.");
+  }
+
+  const tribuneCfg = parseTribuneConfig(config.tribuneTimesJson);
+  const defaultKey =
+    session.currentPhase === "ORDEM_DO_DIA"
+      ? "discussaoPlMin"
+      : session.currentPhase === "CONSIDERACOES_FINAIS"
+        ? "consideracoesFinaisMin"
+        : "grandeExpedienteMin";
+  const matchedOpt =
+    resolveTribuneSpeechOption(tribuneCfg.options, params.speechType) ??
+    resolveTribuneSpeechOption(tribuneCfg.options, defaultKey);
+  const speechLabel =
+    matchedOpt?.label ??
+    (params.speechType?.trim() ? params.speechType.trim() : "Pronunciamento na Tribuna");
+
+  const entry = await prisma.$transaction(async (tx) => {
+    const lastQueued = await tx.sessionSpeechLog.findFirst({
+      where: { chamberId, sessionId: session.id, status: "QUEUED" },
+      orderBy: { queueOrder: "desc" },
+      select: { queueOrder: true },
+    });
+    const nextOrder = (lastQueued?.queueOrder ?? 0) + 1;
+
+    const created = await tx.sessionSpeechLog.create({
+      data: {
+        chamberId,
+        sessionId: session.id,
+        councilorId: councilor.id,
+        speechType: speechLabel,
+        status: "QUEUED",
+        queueOrder: nextOrder,
+        allocatedSeconds: 0,
+        usedSeconds: 0,
+        extraSeconds: 0,
+      },
+    });
+
+    await tx.legislativeSession.updateMany({
+      where: { id: session.id, chamberId },
+      data: { updatedAt: now },
+    });
+
+    return created;
+  });
+
+  await createAuditLog({
+    chamberId,
+    userId: params.actor.userId,
+    userRole: params.actor.userRole,
+    action: "PLENARY_SPEECH_REQUESTED",
+    entityType: "SessionSpeechLog",
+    entityId: entry.id,
+    ipAddress: params.actor.ipAddress,
+    userAgent: params.actor.userAgent,
+    payload: {
+      sessionId: session.id,
+      councilorId: councilor.id,
+      speechType: speechLabel,
+      queueOrder: entry.queueOrder,
+    },
+  });
+
+  publishPlenaryEvent({
+    type: "SPEECH_QUEUE_UPDATED",
+    chamberId,
+    sessionId: session.id,
+    payload: { action: "request", entryId: entry.id, councilorId: councilor.id },
+  });
+
+  return entry;
+}
+
+/**
+ * Desistência do pedido de palavra pelo próprio vereador ("Sair da Fila").
+ */
+export async function cancelOwnSpeechRequest(params: {
+  actor: ActorContext;
+  councilorId: string;
+  sessionId: string;
+}) {
+  const chamberId = assertChamberId(params.actor.chamberId);
+  const now = new Date();
+
+  const session = await prisma.legislativeSession.findFirst({
+    where: { id: params.sessionId, chamberId },
+  });
+  if (!session) {
+    throw new PlenaryActionError(404, "Sessão legislativa não encontrada nesta Câmara.");
+  }
+
+  const entry = await prisma.sessionSpeechLog.findFirst({
+    where: {
+      chamberId,
+      sessionId: session.id,
+      councilorId: params.councilorId,
+      status: "QUEUED",
+    },
+    orderBy: { queueOrder: "asc" },
+  });
+  if (!entry) {
+    throw new PlenaryActionError(404, "Você não possui pedido de palavra ativo na fila.");
+  }
+
+  const updated = await prisma.$transaction(async (tx) => {
+    const cancelled = await tx.sessionSpeechLog.update({
+      where: { id: entry.id },
+      data: {
+        status: "CANCELLED",
+        endedAt: now,
+      },
+    });
+    await tx.legislativeSession.updateMany({
+      where: { id: session.id, chamberId },
+      data: { updatedAt: now },
+    });
+    return cancelled;
+  });
+
+  await createAuditLog({
+    chamberId,
+    userId: params.actor.userId,
+    userRole: params.actor.userRole,
+    action: "PLENARY_SPEECH_REQUEST_CANCELLED",
+    entityType: "SessionSpeechLog",
+    entityId: updated.id,
+    ipAddress: params.actor.ipAddress,
+    userAgent: params.actor.userAgent,
+    payload: {
+      sessionId: session.id,
+      councilorId: params.councilorId,
+    },
+  });
+
+  publishPlenaryEvent({
+    type: "SPEECH_QUEUE_UPDATED",
+    chamberId,
+    sessionId: session.id,
+    payload: { action: "cancel_own", entryId: updated.id, councilorId: params.councilorId },
+  });
+
   return updated;
 }
 

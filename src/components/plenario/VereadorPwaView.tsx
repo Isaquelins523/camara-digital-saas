@@ -7,8 +7,10 @@ import {
   CheckCircle2,
   ClipboardList,
   Gavel,
+  Hand,
   Keyboard,
   MapPin,
+  Mic,
   QrCode,
   Radio,
   Scale,
@@ -16,6 +18,7 @@ import {
   Users,
   Vote,
   WifiOff,
+  X,
 } from "lucide-react";
 import { AlertBanner } from "@/components/ui/AlertBanner";
 import { Badge } from "@/components/ui/Badge";
@@ -38,12 +41,21 @@ import { usePlenaryStream } from "./usePlenaryStream";
 
 type VereadorTab = "votacao" | "presenca" | "pauta" | "comissoes";
 
+function formatMmSs(totalSeconds: number): string {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+}
+
 export function VereadorPwaView({
   initialSnapshot,
 }: {
   initialSnapshot: VereadorSnapshot;
 }) {
   const [snapshot, setSnapshot] = useState<VereadorSnapshot>(initialSnapshot);
+  const [snapshotReceivedAtMs, setSnapshotReceivedAtMs] = useState<number>(() => Date.now());
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [activeTab, setActiveTab] = useState<VereadorTab>("votacao");
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{
@@ -65,11 +77,13 @@ export function VereadorPwaView({
   const [isRectifying, setIsRectifying] = useState(false);
   const [expandedPropId, setExpandedPropId] = useState<string | null>(null);
 
-  // Service Worker PWA leve
+  // Service Worker PWA leve + relógio local da tribuna
   useEffect(() => {
     if (typeof window !== "undefined" && "serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js").catch(() => undefined);
     }
+    const timer = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(timer);
   }, []);
 
   const refreshState = useCallback(async () => {
@@ -79,7 +93,10 @@ export function VereadorPwaView({
     const res = await fetch(`/api/plenario/vereador/state${query}`, { cache: "no-store" });
     if (res.ok) {
       const next = (await res.json()) as VereadorSnapshot;
+      const now = Date.now();
       setSnapshot(next);
+      setSnapshotReceivedAtMs(now);
+      setNowMs(now);
     }
   }, [snapshot.session?.id]);
 
@@ -273,10 +290,104 @@ export function VereadorPwaView({
     }
   };
 
+  const handleRequestSpeech = async () => {
+    if (!snapshot.session) return;
+    setBusy(true);
+    setFeedback(null);
+    try {
+      const res = await fetch("/api/plenario/vereador/speech-request", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionId: snapshot.session.id }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setFeedback({
+          variant: "danger",
+          title: "Pedido de palavra não registrado",
+          message: (json as { error?: string }).error ?? "Não foi possível entrar na fila.",
+        });
+      } else {
+        setFeedback({
+          variant: "success",
+          title: "Você entrou na fila de oradores!",
+          message: "A Mesa Diretora recebeu sua solicitação de palavra em tempo real.",
+        });
+        await refreshState();
+      }
+    } catch {
+      setFeedback({
+        variant: "danger",
+        title: "Erro de conexão",
+        message: "Verifique o Wi-Fi do Plenário e tente novamente.",
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleCancelSpeechRequest = async () => {
+    if (!snapshot.session) return;
+    setBusy(true);
+    setFeedback(null);
+    try {
+      const res = await fetch(
+        `/api/plenario/vereador/speech-request?sessionId=${encodeURIComponent(snapshot.session.id)}`,
+        { method: "DELETE" }
+      );
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setFeedback({
+          variant: "danger",
+          title: "Não foi possível sair da fila",
+          message: (json as { error?: string }).error ?? "Tente novamente.",
+        });
+      } else {
+        setFeedback({
+          variant: "info",
+          title: "Inscrição cancelada",
+          message: "Você saiu da fila de oradores desta sessão.",
+        });
+        await refreshState();
+      }
+    } catch {
+      setFeedback({
+        variant: "danger",
+        title: "Erro de conexão",
+        message: "Verifique o Wi-Fi do Plenário e tente novamente.",
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const councilor = snapshot.councilor;
   const session = snapshot.session;
   const activeItem = snapshot.activeAgendaItem;
   const myAttendance = snapshot.myAttendance;
+
+  const tribune = session?.tribune;
+  const elapsedSinceSnapshot = tribune?.running
+    ? Math.max(0, Math.floor((nowMs - snapshotReceivedAtMs) / 1000))
+    : 0;
+  const tribuneSecondsLeft = tribune
+    ? Math.max(0, tribune.remainingSeconds - elapsedSinceSnapshot)
+    : 0;
+  const tribuneAllocatedSeconds = tribune?.allocatedSeconds ?? tribune?.durationSeconds ?? 0;
+  const hasActiveSpeaker = Boolean(tribune?.speakerId);
+  const isMeSpeaking = Boolean(councilor && tribune?.speakerId === councilor.id);
+  const isTribuneOvertime =
+    hasActiveSpeaker && (Boolean(tribune?.isOvertime) || tribuneSecondsLeft === 0);
+  const tribuneRemainingPct =
+    tribuneAllocatedSeconds > 0
+      ? Math.max(0, Math.min(100, (tribuneSecondsLeft / tribuneAllocatedSeconds) * 100))
+      : 0;
+
+  const myQueuePosition = snapshot.mySpeechQueueEntry
+    ? snapshot.speechQueue.findIndex((q) => q.id === snapshot.mySpeechQueueEntry?.id) + 1
+    : 0;
+  const isSessionOpenForSpeech =
+    Boolean(session) && session?.status !== "CLOSED" && session?.status !== "SCHEDULED";
 
   const isPresident = councilor?.boardRole === "PRESIDENT";
   const isPresent = myAttendance?.status === "PRESENT";
@@ -394,6 +505,127 @@ export function VereadorPwaView({
           )}
         </div>
       </div>
+
+      {/* Card Compacto da Tribuna ao Vivo + Botão "Pedir a Palavra" */}
+      {session && (hasActiveSpeaker || isSessionOpenForSpeech) && (
+        <div
+          className={`rounded-2xl border p-4 shadow-card transition-colors ${
+            isMeSpeaking
+              ? isTribuneOvertime
+                ? "border-2 border-red-500 bg-red-50"
+                : tribuneSecondsLeft <= 60
+                  ? "border-2 border-amber-500 bg-amber-50"
+                  : "border-2 border-emerald-500 bg-emerald-50"
+              : "border-line bg-surface-elevated"
+          }`}
+        >
+          {hasActiveSpeaker && tribune && (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Badge
+                      variant={
+                        isTribuneOvertime
+                          ? "red"
+                          : isMeSpeaking
+                            ? "green"
+                            : "navy"
+                      }
+                      dot
+                    >
+                      <Mic className="h-3 w-3" aria-hidden="true" />
+                      {isTribuneOvertime
+                        ? "Tempo Esgotado"
+                        : isMeSpeaking
+                          ? "Você está com a palavra"
+                          : "Tribuna ao Vivo"}
+                    </Badge>
+                    {tribune.leaderBonusApplied && (
+                      <Badge variant="yellow">Líder +1/3</Badge>
+                    )}
+                  </div>
+                  <p className="mt-1 truncate text-sm font-extrabold text-ink">
+                    {isMeSpeaking
+                      ? `Você está com a palavra — tempo restante ${formatMmSs(tribuneSecondsLeft)}`
+                      : `${tribune.speakerName}${tribune.speakerParty ? ` (${tribune.speakerParty})` : ""}`}
+                  </p>
+                  <p className="truncate text-xs text-ink-muted">
+                    {tribune.speechType ?? "Pronunciamento na Tribuna"}
+                  </p>
+                </div>
+                <p
+                  className={`shrink-0 font-mono text-2xl font-black tabular-nums sm:text-3xl ${
+                    isTribuneOvertime || tribuneSecondsLeft <= 30
+                      ? "text-red-700"
+                      : tribuneSecondsLeft <= 60
+                        ? "text-amber-700"
+                        : "text-emerald-700"
+                  }`}
+                >
+                  {formatMmSs(tribuneSecondsLeft)}
+                </p>
+              </div>
+              <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
+                <div
+                  className={`h-full transition-all duration-300 ${
+                    isTribuneOvertime || tribuneSecondsLeft <= 30
+                      ? "bg-red-600"
+                      : tribuneSecondsLeft <= 60
+                        ? "bg-amber-500"
+                        : "bg-emerald-600"
+                  }`}
+                  style={{ width: isTribuneOvertime ? "100%" : `${tribuneRemainingPct}%` }}
+                />
+              </div>
+            </div>
+          )}
+
+          {isSessionOpenForSpeech && councilor && !isMeSpeaking && (
+            <div
+              className={`flex flex-wrap items-center justify-between gap-2 ${
+                hasActiveSpeaker ? "mt-3 border-t border-line pt-3" : ""
+              }`}
+            >
+              <div className="min-w-0 text-xs">
+                {snapshot.mySpeechQueueEntry ? (
+                  <p className="font-bold text-amber-900">
+                    Você está na fila de oradores ({myQueuePosition}º lugar)
+                  </p>
+                ) : (
+                  <p className="font-semibold text-ink-muted">
+                    {snapshot.myTotalSpeechSeconds > 0
+                      ? `Seu tempo acumulado na sessão: ${formatMmSs(snapshot.myTotalSpeechSeconds)}`
+                      : "Deseja fazer uso da tribuna?"}
+                  </p>
+                )}
+              </div>
+
+              {snapshot.mySpeechQueueEntry ? (
+                <Button
+                  size="md"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => void handleCancelSpeechRequest()}
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                  Sair da Fila
+                </Button>
+              ) : (
+                <Button
+                  size="md"
+                  variant="primary"
+                  disabled={busy}
+                  onClick={() => void handleRequestSpeech()}
+                >
+                  <Hand className="h-4 w-4" aria-hidden="true" />
+                  Pedir a Palavra
+                </Button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Navegação em 4 Abas com Botões Grandes de Alto Contraste */}
       <div
