@@ -14,7 +14,12 @@ export function DataTable({
   className?: string;
 }) {
   return (
-    <div className={cn("overflow-x-auto rounded-lg border border-line bg-surface-elevated", className)}>
+    <div
+      className={cn(
+        "overflow-x-auto rounded-2xl border border-line bg-surface-elevated shadow-card",
+        className
+      )}
+    >
       <table className="min-w-full divide-y divide-line text-left text-sm">
         {caption && <caption className="sr-only">{caption}</caption>}
         {children}
@@ -24,11 +29,19 @@ export function DataTable({
 }
 
 export function TableHead({ children }: { children: React.ReactNode }) {
-  return <thead className="bg-surface-muted text-xs font-bold uppercase tracking-wider text-ink">{children}</thead>;
+  return (
+    <thead className="bg-slate-50/90 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+      {children}
+    </thead>
+  );
 }
 
 export function TableBody({ children }: { children: React.ReactNode }) {
-  return <tbody className="divide-y divide-line/70 bg-surface-elevated text-ink">{children}</tbody>;
+  return (
+    <tbody className="divide-y divide-line/80 bg-surface-elevated text-ink">
+      {children}
+    </tbody>
+  );
 }
 
 export function TableRow({
@@ -38,7 +51,11 @@ export function TableRow({
   children: React.ReactNode;
   className?: string;
 }) {
-  return <tr className={cn("hover:bg-surface-muted/60", className)}>{children}</tr>;
+  return (
+    <tr className={cn("transition-colors hover:bg-civic-50/40", className)}>
+      {children}
+    </tr>
+  );
 }
 
 export function TableHeaderCell({
@@ -49,7 +66,7 @@ export function TableHeaderCell({
   className?: string;
 }) {
   return (
-    <th scope="col" className={cn("px-4 py-3 font-bold", className)}>
+    <th scope="col" className={cn("whitespace-nowrap px-4 py-3.5 font-bold", className)}>
       {children}
     </th>
   );
@@ -62,5 +79,9 @@ export function TableCell({
   children: React.ReactNode;
   className?: string;
 }) {
-  return <td className={cn("px-4 py-3 align-top", className)}>{children}</td>;
+  return (
+    <td className={cn("px-4 py-3.5 align-top leading-relaxed tabular-nums", className)}>
+      {children}
+    </td>
+  );
 }

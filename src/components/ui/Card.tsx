@@ -5,7 +5,7 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
   return (
     <div
       className={cn(
-        "rounded-xl border border-line bg-surface-elevated shadow-sm",
+        "rounded-2xl border border-line bg-surface-elevated shadow-card transition-shadow duration-200",
         className
       )}
       {...props}
@@ -14,25 +14,40 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
 }
 
 export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("border-b border-line/70 px-5 py-4", className)} {...props} />;
+  return (
+    <div
+      className={cn("border-b border-line/80 px-5 py-4 sm:px-6", className)}
+      {...props}
+    />
+  );
 }
 
 export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
-  return <h2 className={cn("text-lg font-bold text-ink", className)} {...props} />;
+  return (
+    <h2
+      className={cn("text-base font-bold tracking-tight text-ink sm:text-lg", className)}
+      {...props}
+    />
+  );
 }
 
 export function CardDescription({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) {
-  return <p className={cn("mt-1 text-sm text-ink-muted", className)} {...props} />;
+  return (
+    <p className={cn("mt-1 text-sm leading-relaxed text-ink-muted", className)} {...props} />
+  );
 }
 
 export function CardContent({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("p-5", className)} {...props} />;
+  return <div className={cn("p-5 sm:p-6", className)} {...props} />;
 }
 
 export function CardFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("border-t border-line/70 bg-surface-muted/50 px-5 py-3 rounded-b-xl", className)}
+      className={cn(
+        "rounded-b-2xl border-t border-line/80 bg-surface-muted/50 px-5 py-3.5 sm:px-6",
+        className
+      )}
       {...props}
     />
   );

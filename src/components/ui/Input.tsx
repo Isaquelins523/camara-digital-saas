@@ -27,14 +27,14 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           aria-invalid={Boolean(error)}
           aria-describedby={error ? errorId : hint ? hintId : undefined}
           className={cn(
-            "block min-h-[44px] w-full rounded-lg border border-line bg-surface-elevated px-3.5 py-2 text-sm text-ink placeholder:text-slate-500 focus:border-civic-700",
-            error && "border-red-600",
+            "block min-h-[44px] w-full rounded-xl border border-line bg-surface-elevated px-3.5 py-2.5 text-sm text-ink shadow-sm transition-all placeholder:text-slate-400 focus:border-civic-600 focus:ring-4 focus:ring-civic-600/15",
+            error && "border-red-600 focus:border-red-600 focus:ring-red-600/15",
             className
           )}
           {...props}
         />
         {hint && !error && (
-          <p id={hintId} className="text-xs text-ink-muted">
+          <p id={hintId} className="text-xs leading-relaxed text-ink-muted">
             {hint}
           </p>
         )}

@@ -10,10 +10,17 @@ export interface AlertBannerProps {
 }
 
 const STYLES = {
-  info: "border-sky-300 bg-sky-50 text-sky-950",
-  success: "border-emerald-300 bg-emerald-50 text-emerald-950",
-  warning: "border-amber-300 bg-amber-50 text-amber-950",
-  danger: "border-red-300 bg-red-50 text-red-950",
+  info: "border-sky-200 border-l-sky-600 bg-sky-50/90 text-sky-950",
+  success: "border-emerald-200 border-l-emerald-600 bg-emerald-50/90 text-emerald-950",
+  warning: "border-amber-200 border-l-amber-600 bg-amber-50/90 text-amber-950",
+  danger: "border-red-200 border-l-red-600 bg-red-50/90 text-red-950",
+};
+
+const ICON_WELLS = {
+  info: "bg-sky-100 text-sky-700",
+  success: "bg-emerald-100 text-emerald-700",
+  warning: "bg-amber-100 text-amber-800",
+  danger: "bg-red-100 text-red-700",
 };
 
 const ICONS = {
@@ -33,11 +40,22 @@ export function AlertBanner({
   return (
     <div
       role={variant === "danger" || variant === "warning" ? "alert" : "status"}
-      className={cn("flex gap-3 rounded-xl border p-4 text-sm", STYLES[variant], className)}
+      className={cn(
+        "flex items-start gap-3.5 rounded-2xl border border-l-4 p-4 text-sm shadow-card",
+        STYLES[variant],
+        className
+      )}
     >
-      <Icon className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-      <div className="space-y-1">
-        <p className="font-bold">{title}</p>
+      <div
+        className={cn(
+          "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl",
+          ICON_WELLS[variant]
+        )}
+      >
+        <Icon className="h-4 w-4" aria-hidden="true" />
+      </div>
+      <div className="min-w-0 flex-1 space-y-1">
+        <p className="font-bold tracking-tight">{title}</p>
         {children && <div className="leading-relaxed opacity-95">{children}</div>}
       </div>
     </div>

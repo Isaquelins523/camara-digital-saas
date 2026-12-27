@@ -321,28 +321,38 @@ export function VereadorPwaView({
         </AlertBanner>
       )}
 
-      {/* Identificação do Parlamentar & Sessão */}
-      <Card>
-        <CardContent className="space-y-2 pt-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <p className="text-xs font-bold uppercase text-ink-muted">
+      {/* Identificação do Parlamentar & Sessão — Cabeçalho Estilo App Nativo */}
+      <div className="bg-civic-hero relative overflow-hidden rounded-2xl border border-civic-800 p-4 text-white shadow-elevated sm:p-5">
+        <div
+          className="bg-civic-grid pointer-events-none absolute inset-0 opacity-50"
+          aria-hidden="true"
+        />
+        <div className="relative space-y-3">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="truncate text-[11px] font-bold uppercase tracking-wider text-sky-200">
                 {snapshot.chamber.name}
               </p>
-              <h1 className="text-xl font-extrabold text-civic-950">
-                {councilor ? councilor.parliamentaryName : "App do Vereador (PWA)"}
+              <h1 className="mt-0.5 truncate text-xl font-extrabold tracking-tight text-white">
+                {councilor ? councilor.parliamentaryName : "App do Vereador"}
               </h1>
               {councilor && (
-                <p className="text-xs font-medium text-ink-muted">
-                  Partido: {councilor.party}
+                <p className="mt-0.5 text-xs font-medium text-slate-200">
+                  {councilor.party}
                   {isPresident ? " • Presidente da Câmara" : ""}
-                  {councilor.isPartyLeader ? " • Líder Partidário (+1/3 tribuna)" : ""}
+                  {councilor.isPartyLeader ? " • Líder (+1/3 tribuna)" : ""}
                 </p>
               )}
             </div>
 
-            <div className="flex flex-col items-end gap-1">
-              <Badge variant={connectionState === "connected" ? "green" : "yellow"}>
+            <div className="flex shrink-0 flex-col items-end gap-1.5">
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
+                  connectionState === "connected"
+                    ? "border-emerald-400/40 bg-emerald-500/20 text-emerald-100"
+                    : "border-amber-400/40 bg-amber-500/20 text-amber-100"
+                }`}
+              >
                 {connectionState === "connected" ? (
                   <>
                     <Radio className="h-3 w-3" aria-hidden="true" />
@@ -354,35 +364,42 @@ export function VereadorPwaView({
                     Reconectando
                   </>
                 )}
-              </Badge>
+              </span>
               {myAttendance && (
-                <Badge variant={myAttendance.status === "PRESENT" ? "green" : "orange"}>
+                <span
+                  className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
+                    myAttendance.status === "PRESENT"
+                      ? "border-emerald-400/40 bg-emerald-500/20 text-emerald-100"
+                      : "border-amber-400/40 bg-amber-500/20 text-amber-100"
+                  }`}
+                >
                   {ATTENDANCE_STATUS_LABELS[myAttendance.status]}
-                </Badge>
+                </span>
               )}
             </div>
           </div>
 
           {session && (
-            <div className="rounded-lg bg-surface-muted px-3 py-2 text-xs">
-              <p className="font-bold text-ink">{session.title}</p>
-              <p className="text-ink-muted">
-                Status: {SESSION_STATUS_LABELS[session.status]} • Fase:{" "}
-                <strong>{SESSION_PHASE_LABELS[session.currentPhase]}</strong> • Quórum:{" "}
-                <strong>
+            <div className="rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5 text-xs backdrop-blur-sm">
+              <p className="font-bold text-white">{session.title}</p>
+              <p className="mt-0.5 text-slate-200 tabular-nums">
+                {SESSION_STATUS_LABELS[session.status]} •{" "}
+                <strong className="text-white">{SESSION_PHASE_LABELS[session.currentPhase]}</strong>{" "}
+                • Quórum:{" "}
+                <strong className="text-emerald-200">
                   {snapshot.quorum.presentCount}/{snapshot.quorum.totalCouncilors}
                 </strong>
               </p>
             </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {/* Navegação em 4 Abas com Botões Grandes de Alto Contraste */}
       <div
         role="tablist"
         aria-label="Funcionalidades do Vereador"
-        className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+        className="grid grid-cols-2 gap-2 rounded-2xl border border-line bg-surface-elevated p-1.5 shadow-card sm:grid-cols-4"
       >
         {(
           [
@@ -401,10 +418,10 @@ export function VereadorPwaView({
               role="tab"
               aria-selected={active}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex min-h-[52px] items-center justify-center gap-2 rounded-xl border px-3 py-2 text-sm font-bold transition-colors ${
+              className={`flex min-h-[50px] items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-bold transition-all active:scale-[0.98] ${
                 active
-                  ? "border-civic-900 bg-civic-900 text-white shadow-sm"
-                  : "border-line bg-surface-elevated text-ink hover:bg-surface-muted"
+                  ? "bg-civic-900 text-white shadow-sm"
+                  : "text-ink-muted hover:bg-surface-muted hover:text-ink"
               }`}
             >
               <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -541,7 +558,7 @@ export function VereadorPwaView({
                         <Button
                           variant="success"
                           size="touch"
-                          className="w-full text-xl"
+                          className="min-h-[60px] w-full rounded-2xl text-xl shadow-glow-emerald"
                           disabled={busy}
                           onClick={() => setPendingChoice("YES")}
                         >
@@ -550,7 +567,7 @@ export function VereadorPwaView({
                         <Button
                           variant="danger"
                           size="touch"
-                          className="w-full text-xl"
+                          className="min-h-[60px] w-full rounded-2xl text-xl shadow-sm"
                           disabled={busy}
                           onClick={() => setPendingChoice("NO")}
                         >
@@ -560,7 +577,7 @@ export function VereadorPwaView({
                           <Button
                             variant="outline"
                             size="touch"
-                            className="w-full text-lg"
+                            className="min-h-[60px] w-full rounded-2xl border-2 border-amber-400 bg-amber-50 text-lg font-extrabold text-amber-950 hover:bg-amber-100"
                             disabled={busy}
                             onClick={() => setPendingChoice("ABSTAIN")}
                           >

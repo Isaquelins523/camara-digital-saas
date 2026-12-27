@@ -311,52 +311,65 @@ export function PntpControlDashboardClient({
 
       {/* Scorecard Selo Diamante + Semáforo */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        <Card className="lg:col-span-2">
-          <CardContent className="flex items-center justify-between pt-5">
+        <Card className="hover:shadow-elevated lg:col-span-2">
+          <CardContent className="flex items-center justify-between gap-4">
             <div>
-              <p className="text-xs font-bold uppercase text-ink-muted">Autoavaliação PNTP 2026</p>
-              <p className="mt-1 text-3xl font-extrabold text-civic-950">
+              <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">
+                Autoavaliação PNTP 2026
+              </p>
+              <p className="mt-1.5 text-3xl font-extrabold tracking-tight text-civic-950 tabular-nums">
                 {initialScorecard.overallScorePercent.toFixed(1)}%
               </p>
-              <div className="mt-2">
-                <Badge variant={initialScorecard.isDiamondEligible ? "diamond" : "orange"}>
+              <div className="mt-2.5">
+                <Badge variant={initialScorecard.isDiamondEligible ? "diamond" : "orange"} dot>
                   <Award className="h-3.5 w-3.5" aria-hidden="true" />
                   {initialScorecard.sealLabel}
                 </Badge>
               </div>
             </div>
-            <Award className="h-10 w-10 text-sky-700" aria-hidden="true" />
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="pt-5">
-            <p className="text-xs font-bold uppercase text-ink-muted">7 Essenciais</p>
-            <p className="mt-1 text-2xl font-extrabold text-emerald-800">
-              {initialScorecard.essentialsCompliant}/{initialScorecard.essentialsTotal}
-            </p>
-            <p className="mt-1 text-xs text-ink-muted">100% obrigatórios para selo</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="pt-5">
-            <p className="text-xs font-bold uppercase text-ink-muted">Semáforo (V / A / L / Vm)</p>
-            <div className="mt-2 flex flex-wrap gap-1.5 text-xs font-bold">
-              <Badge variant="green">{initialScorecard.trafficLightCounts.GREEN} Verde</Badge>
-              <Badge variant="yellow">{initialScorecard.trafficLightCounts.YELLOW} Amarelo</Badge>
-              <Badge variant="orange">{initialScorecard.trafficLightCounts.ORANGE} Laranja</Badge>
-              <Badge variant="red">{initialScorecard.trafficLightCounts.RED} Vermelho</Badge>
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-sky-50 text-sky-700 ring-1 ring-sky-200/80">
+              <Award className="h-8 w-8" aria-hidden="true" />
             </div>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardContent className="flex flex-col justify-between gap-2 pt-5">
-            <p className="text-xs font-bold uppercase text-ink-muted">
+        <Card className="hover:shadow-elevated">
+          <CardContent className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">
+                7 Essenciais
+              </p>
+              <p className="mt-1.5 text-3xl font-extrabold tracking-tight text-emerald-800 tabular-nums">
+                {initialScorecard.essentialsCompliant}/{initialScorecard.essentialsTotal}
+              </p>
+              <p className="mt-1 text-xs text-ink-muted">100% obrigatórios para selo</p>
+            </div>
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80">
+              <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="hover:shadow-elevated">
+          <CardContent>
+            <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">
+              Semáforo (V / A / L / Vm)
+            </p>
+            <div className="mt-2.5 flex flex-wrap gap-1.5 text-xs font-bold tabular-nums">
+              <Badge variant="green" dot>{initialScorecard.trafficLightCounts.GREEN} Verde</Badge>
+              <Badge variant="yellow" dot>{initialScorecard.trafficLightCounts.YELLOW} Amarelo</Badge>
+              <Badge variant="orange" dot>{initialScorecard.trafficLightCounts.ORANGE} Laranja</Badge>
+              <Badge variant="red" dot>{initialScorecard.trafficLightCounts.RED} Vermelho</Badge>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="hover:shadow-elevated">
+          <CardContent className="flex flex-col justify-between gap-3">
+            <p className="text-xs font-bold uppercase tracking-wider text-ink-muted tabular-nums">
               Alertas Abertos ({openAlerts.length})
             </p>
-            <Button onClick={handleScanAlerts} disabled={scanning} variant="primary" size="sm">
+            <Button onClick={handleScanAlerts} disabled={scanning} variant="primary" size="md" className="w-full">
               <RefreshCw className={`h-4 w-4 ${scanning ? "animate-spin" : ""}`} aria-hidden="true" />
               {scanning ? "Varrendo..." : "Varrer Prazos PNTP"}
             </Button>

@@ -32,14 +32,16 @@ export function NonOccurrenceBox({
   return (
     <section
       aria-label={title}
-      className="mt-6 space-y-3 rounded-xl border border-sky-300 bg-sky-50/80 p-5"
+      className="mt-8 space-y-4 rounded-2xl border border-sky-200 bg-sky-50/70 p-5 shadow-card sm:p-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <FileCheck2 className="h-5 w-5 text-sky-900" aria-hidden="true" />
-          <h2 className="text-base font-bold text-sky-950">{title}</h2>
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-100 text-sky-800">
+            <FileCheck2 className="h-5 w-5" aria-hidden="true" />
+          </div>
+          <h2 className="text-base font-bold tracking-tight text-sky-950">{title}</h2>
         </div>
-        <Badge variant="diamond">
+        <Badge variant="diamond" dot>
           <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
           Registro Institucional Auditado
         </Badge>
@@ -49,30 +51,30 @@ export function NonOccurrenceBox({
         {declarations.map((decl) => (
           <article
             key={decl.id}
-            className="rounded-lg border border-sky-200 bg-white p-4 text-sm shadow-sm"
+            className="rounded-xl border border-sky-200/80 bg-white p-4 text-sm shadow-sm sm:p-5"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/70 pb-2.5">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="navy">Critério PNTP {decl.criterionCode}</Badge>
-                <span className="font-semibold text-civic-950">
+                <span className="font-semibold text-civic-950 tabular-nums">
                   Competência: {decl.referencePeriod}
                 </span>
               </div>
-              <span className="text-xs text-ink-muted">
+              <span className="text-xs text-ink-muted tabular-nums">
                 Declarado em <strong>{formatDateTimeBR(decl.declaredAt)}</strong>
               </span>
             </div>
 
-            <p className="mt-2.5 leading-relaxed text-ink">{decl.justification}</p>
+            <p className="mt-3 leading-relaxed text-ink">{decl.justification}</p>
 
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
+            <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-line/50 pt-2.5 text-xs text-ink-muted">
               <span>
                 Responsável legal:{" "}
                 <strong className="text-ink">
                   {decl.declaredByUser?.name ?? "Controle Interno / Transparência"}
                 </strong>
               </span>
-              <span className="font-mono text-[11px]">
+              <span className="rounded-md bg-surface-muted px-2 py-0.5 font-mono text-[11px] text-ink">
                 SHA-256: {decl.documentHash.slice(0, 24)}…
               </span>
             </div>

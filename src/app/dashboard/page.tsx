@@ -78,110 +78,339 @@ export default async function DashboardPage({
 
       {params.error === "forbidden" && (
         <AlertBanner variant="warning" title="Permissão insuficiente" className="mb-6">
-          O seu perfil ({getRoleLabel(session.role)}) não possui permissão RBAC para acessar a rota
+          O seu perfil ({getRoleLabel(session.role)}) não possui permissão para acessar a área
           solicitada.
         </AlertBanner>
       )}
 
+      {/* Cabeçalho do Painel */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="navy">{getRoleLabel(session.role)}</Badge>
-            <Badge variant="green">Tenant Isolado: {session.chamberSlug}</Badge>
+            <Badge variant="navy" dot>
+              {getRoleLabel(session.role)}
+            </Badge>
+            <Badge variant="green" dot>
+              Ambiente Ativo: {chamber?.municipality ?? session.chamberSlug}
+            </Badge>
           </div>
-          <h1 className="mt-2 text-2xl font-extrabold text-civic-950 sm:text-3xl">
+          <h1 className="mt-2.5 text-2xl font-extrabold tracking-tight text-civic-950 sm:text-3xl">
             Olá, {session.name}
           </h1>
           <p className="mt-1 text-sm text-ink-muted">
-            {chamber?.name} • Controle de acesso RBAC ativo com trilha de auditoria imutável.
+            {chamber?.name} • Controle de acesso por perfil e trilha de auditoria imutável.
           </p>
         </div>
 
         <Link
           href="/transparencia"
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-legislative-700 px-4 py-2 text-sm font-bold text-white hover:bg-legislative-800"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-legislative-700 px-4 py-2 text-sm font-bold text-white shadow-sm transition-all hover:bg-legislative-800 hover:shadow-glow-emerald active:scale-[0.98]"
         >
           <ShieldCheck className="h-4 w-4" aria-hidden="true" />
           Abrir Portal da Transparência
         </Link>
       </div>
 
-      {/* KPIs Operacionais */}
+      {/* KPIs Operacionais Unificados */}
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardContent className="flex items-center justify-between pt-5">
+        <Card className="hover:shadow-elevated">
+          <CardContent className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-xs font-semibold uppercase text-ink-muted">Nas Comissões</p>
-              <p className="mt-1 text-2xl font-extrabold text-civic-950">{propositionsInCommittee}</p>
-            </div>
-            <Gavel className="h-7 w-7 text-civic-700" aria-hidden="true" />
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="flex items-center justify-between pt-5">
-            <div>
-              <p className="text-xs font-semibold uppercase text-ink-muted">Sessões Agendadas</p>
-              <p className="mt-1 text-2xl font-extrabold text-legislative-800">{scheduledSessions}</p>
-            </div>
-            <Tv className="h-7 w-7 text-legislative-700" aria-hidden="true" />
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="flex items-center justify-between pt-5">
-            <div>
-              <p className="text-xs font-semibold uppercase text-ink-muted">Alertas PNTP / Prazos</p>
-              <p className="mt-1 text-2xl font-extrabold text-amber-700">{openAlertsCount}</p>
-            </div>
-            <Bell className="h-7 w-7 text-amber-600" aria-hidden="true" />
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="flex items-center justify-between pt-5">
-            <div>
-              <p className="text-xs font-semibold uppercase text-ink-muted">Anomalias Frota / Bens</p>
-              <p className="mt-1 text-2xl font-extrabold text-red-700">
-                {fuelAlertsCount} / {assetsCount}
+              <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">
+                Nas Comissões
+              </p>
+              <p className="mt-1.5 text-3xl font-extrabold tracking-tight text-civic-950 tabular-nums">
+                {propositionsInCommittee}
               </p>
             </div>
-            <AlertTriangle className="h-7 w-7 text-red-600" aria-hidden="true" />
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-civic-50 text-civic-700 ring-1 ring-civic-200/80">
+              <Gavel className="h-6 w-6" aria-hidden="true" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="hover:shadow-elevated">
+          <CardContent className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">
+                Sessões Agendadas
+              </p>
+              <p className="mt-1.5 text-3xl font-extrabold tracking-tight text-legislative-800 tabular-nums">
+                {scheduledSessions}
+              </p>
+            </div>
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-legislative-700 ring-1 ring-emerald-200/80">
+              <Tv className="h-6 w-6" aria-hidden="true" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="hover:shadow-elevated">
+          <CardContent className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">
+                Alertas PNTP / Prazos
+              </p>
+              <p className="mt-1.5 text-3xl font-extrabold tracking-tight text-amber-700 tabular-nums">
+                {openAlertsCount}
+              </p>
+            </div>
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-50 text-amber-700 ring-1 ring-amber-200/80">
+              <Bell className="h-6 w-6" aria-hidden="true" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="hover:shadow-elevated">
+          <CardContent className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">
+                Alertas Frota / Bens
+              </p>
+              <p className="mt-1.5 text-3xl font-extrabold tracking-tight text-civic-950 tabular-nums">
+                <span className={fuelAlertsCount > 0 ? "text-red-700" : "text-emerald-700"}>
+                  {fuelAlertsCount}
+                </span>{" "}
+                <span className="text-lg font-semibold text-ink-muted">/ {assetsCount}</span>
+              </p>
+            </div>
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-sky-50 text-sky-700 ring-1 ring-sky-200/80">
+              <AlertTriangle className="h-6 w-6" aria-hidden="true" />
+            </div>
           </CardContent>
         </Card>
       </div>
 
-      {/* Parâmetros Regimentais + Permissões RBAC */}
-      <div className="mt-8 grid gap-6 lg:grid-cols-12">
+      {/* Módulos da Plataforma — Acesso por Perfil */}
+      <section className="mt-10" aria-labelledby="modules-heading">
+        <div className="mb-4">
+          <h2
+            id="modules-heading"
+            className="text-lg font-extrabold tracking-tight text-civic-950 sm:text-xl"
+          >
+            Módulos Disponíveis para seu Perfil
+          </h2>
+          <p className="text-xs text-ink-muted">
+            Acesse as ferramentas operacionais integradas diretamente ao Portal da Transparência.
+          </p>
+        </div>
+
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {canAccessPath(session.role, "/dashboard/legislativo") && (
+            <Card className="flex flex-col justify-between hover:shadow-elevated">
+              <CardHeader className="border-b-0 pb-2">
+                <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-civic-50 text-civic-800 ring-1 ring-civic-200/70">
+                  <Gavel className="h-5 w-5" aria-hidden="true" />
+                </div>
+                <CardTitle className="text-base">1. Processo Legislativo</CardTitle>
+                <CardDescription className="text-xs">
+                  Protocolo 48h, Despacho, Comissões, Trava Regimental, Emendas e Ata.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="pt-3">
+                <Link
+                  href="/dashboard/legislativo"
+                  className="inline-flex min-h-[44px] w-full items-center justify-between rounded-xl bg-civic-900 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition-all hover:bg-civic-800"
+                >
+                  Acessar Legislativo
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </CardContent>
+            </Card>
+          )}
+
+          {(canAccessPath(session.role, "/vereador") ||
+            canAccessPath(session.role, "/mesa")) && (
+            <Card className="flex flex-col justify-between hover:shadow-elevated">
+              <CardHeader className="border-b-0 pb-2">
+                <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-legislative-700 ring-1 ring-emerald-200/70">
+                  <Smartphone className="h-5 w-5" aria-hidden="true" />
+                </div>
+                <CardTitle className="text-base">2. Plenário ao Vivo</CardTitle>
+                <CardDescription className="text-xs">
+                  App do Vereador, Controle da Mesa Diretora e Painel Eletrônico em tempo real.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-2 pt-3">
+                {canAccessPath(session.role, "/vereador") && (
+                  <Link
+                    href="/vereador"
+                    className="inline-flex min-h-[44px] w-full items-center justify-between rounded-xl bg-legislative-700 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition-all hover:bg-legislative-800"
+                  >
+                    App do Vereador
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                )}
+                {canAccessPath(session.role, "/mesa") && (
+                  <Link
+                    href="/mesa"
+                    className="inline-flex min-h-[44px] w-full items-center justify-between rounded-xl border border-line bg-surface-elevated px-3.5 py-2 text-xs font-bold text-ink transition-colors hover:bg-surface-muted"
+                  >
+                    Painel da Mesa Diretora
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                )}
+                <Link
+                  href="/painel-tv"
+                  className="inline-flex min-h-[44px] w-full items-center justify-between rounded-xl border border-line bg-surface-muted/70 px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:bg-slate-200/80"
+                >
+                  Abrir Painel TV
+                  <Tv className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </CardContent>
+            </Card>
+          )}
+
+          {!canAccessPath(session.role, "/vereador") &&
+            !canAccessPath(session.role, "/mesa") && (
+              <Card className="flex flex-col justify-between hover:shadow-elevated">
+                <CardHeader className="border-b-0 pb-2">
+                  <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-legislative-700 ring-1 ring-emerald-200/70">
+                    <Tv className="h-5 w-5" aria-hidden="true" />
+                  </div>
+                  <CardTitle className="text-base">2. Painel TV do Plenário</CardTitle>
+                  <CardDescription className="text-xs">
+                    Transmissão de quórum, votações nominais e cronômetro oficial da tribuna.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="pt-3">
+                  <Link
+                    href="/painel-tv"
+                    className="inline-flex min-h-[44px] w-full items-center justify-between rounded-xl border border-line bg-surface-muted px-3.5 py-2 text-xs font-bold text-ink transition-colors hover:bg-slate-200"
+                  >
+                    Abrir Painel TV
+                    <Tv className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                </CardContent>
+              </Card>
+            )}
+
+          {canAccessPath(session.role, "/dashboard/pntp") && (
+            <Card className="flex flex-col justify-between hover:shadow-elevated">
+              <CardHeader className="border-b-0 pb-2">
+                <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-sky-50 text-sky-700 ring-1 ring-sky-200/70">
+                  <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+                </div>
+                <CardTitle className="text-base">3. Transparência &amp; PNTP</CardTitle>
+                <CardDescription className="text-xs">
+                  Selo Diamante 2026, Semáforo de Prazos, Importação e e-SIC/Ouvidoria.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-2 pt-3">
+                <Link
+                  href="/dashboard/pntp"
+                  className="inline-flex min-h-[44px] w-full items-center justify-between rounded-xl bg-sky-700 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition-all hover:bg-sky-800"
+                >
+                  Painel PNTP &amp; Alertas
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+                <Link
+                  href="/transparencia"
+                  className="inline-flex min-h-[44px] w-full items-center justify-between rounded-xl border border-line bg-surface-elevated px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-muted"
+                >
+                  Portal Público
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </CardContent>
+            </Card>
+          )}
+
+          {(canAccessPath(session.role, "/dashboard/patrimonio") ||
+            canAccessPath(session.role, "/dashboard/combustivel")) && (
+            <Card className="flex flex-col justify-between hover:shadow-elevated">
+              <CardHeader className="border-b-0 pb-2">
+                <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-700 ring-1 ring-amber-200/70">
+                  <Package className="h-5 w-5" aria-hidden="true" />
+                </div>
+                <CardTitle className="text-base">4. Patrimônio &amp; Frota</CardTitle>
+                <CardDescription className="text-xs">
+                  Etiquetas QR Code, TRB, Depreciação MCASP, Hodômetro e Alertas km/L.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-2 pt-3">
+                {canAccessPath(session.role, "/dashboard/patrimonio") && (
+                  <Link
+                    href="/dashboard/patrimonio"
+                    className="inline-flex min-h-[44px] w-full items-center justify-between rounded-xl bg-amber-700 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition-all hover:bg-amber-800"
+                  >
+                    Controle de Patrimônio
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                )}
+                {canAccessPath(session.role, "/dashboard/combustivel") && (
+                  <Link
+                    href="/dashboard/combustivel"
+                    className="inline-flex min-h-[44px] w-full items-center justify-between rounded-xl border border-line bg-surface-elevated px-3.5 py-2 text-xs font-bold text-ink transition-colors hover:bg-surface-muted"
+                  >
+                    <span className="inline-flex items-center gap-1.5">
+                      <Car className="h-4 w-4 text-amber-700" aria-hidden="true" />
+                      Frota &amp; Combustível
+                    </span>
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {!canAccessPath(session.role, "/dashboard/patrimonio") &&
+            !canAccessPath(session.role, "/dashboard/combustivel") && (
+              <Card className="flex flex-col justify-between hover:shadow-elevated">
+                <CardHeader className="border-b-0 pb-2">
+                  <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-civic-50 text-civic-700 ring-1 ring-civic-200/70">
+                    <ClipboardList className="h-5 w-5" aria-hidden="true" />
+                  </div>
+                  <CardTitle className="text-base">Portal da Transparência</CardTitle>
+                  <CardDescription className="text-xs">
+                    Consulta pública sem login dos dados legislativos e financeiros.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="pt-3">
+                  <Link
+                    href="/transparencia"
+                    className="inline-flex min-h-[44px] w-full items-center justify-between rounded-xl border border-line bg-surface-elevated px-3.5 py-2 text-xs font-bold text-ink transition-colors hover:bg-surface-muted"
+                  >
+                    Acessar Portal Público
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                </CardContent>
+              </Card>
+            )}
+        </div>
+      </section>
+
+      {/* Parâmetros Regimentais + Permissões do Perfil */}
+      <div className="mt-10 grid gap-6 lg:grid-cols-12">
         <Card className="lg:col-span-6">
           <CardHeader>
-            <CardTitle className="text-base">
-              Parâmetros Regimentais Ativos (Banco Multi-Câmara)
-            </CardTitle>
+            <CardTitle className="text-base">Parâmetros Regimentais Vigentes</CardTitle>
             <CardDescription>
-              Configurados em <code>ChamberRegimentConfig</code> — zero valores fixos no código.
+              Regras regimentais configuradas para a {chamber?.name}.
             </CardDescription>
           </CardHeader>
           <CardContent className="grid grid-cols-2 gap-3 text-xs">
-            <div className="rounded-lg bg-surface-muted/70 p-3">
+            <div className="rounded-xl border border-line/70 bg-surface-muted/50 p-3.5">
               <p className="text-ink-muted">Composição</p>
-              <p className="font-bold text-ink">{cfg?.councilorsCount ?? 9} Vereadores</p>
+              <p className="mt-0.5 text-sm font-bold text-ink tabular-nums">
+                {cfg?.councilorsCount ?? 9} Vereadores
+              </p>
             </div>
-            <div className="rounded-lg bg-surface-muted/70 p-3">
+            <div className="rounded-xl border border-line/70 bg-surface-muted/50 p-3.5">
               <p className="text-ink-muted">Sessão Ordinária</p>
-              <p className="font-bold text-ink capitalize">
-                {formatSessionDayOfWeek(cfg?.sessionDayOfWeek)} às {cfg?.sessionStartTime ?? "19:00"} ({cfg?.sessionMaxDurationMinutes ?? 180}m)
+              <p className="mt-0.5 text-sm font-bold capitalize text-ink tabular-nums">
+                {formatSessionDayOfWeek(cfg?.sessionDayOfWeek)} às {cfg?.sessionStartTime ?? "19:00"}
               </p>
             </div>
-            <div className="rounded-lg bg-surface-muted/70 p-3">
-              <p className="text-ink-muted">Prazos Comissões</p>
-              <p className="font-bold text-ink">
-                {cfg?.committeeDeadlineOrdinaryDays ?? 10}d Ord. / {cfg?.committeeDeadlineUrgencyDays ?? 5}d Urg. / {cfg?.committeeDeadlineSpecialDays ?? 20}d Esp.
+            <div className="rounded-xl border border-line/70 bg-surface-muted/50 p-3.5">
+              <p className="text-ink-muted">Prazos das Comissões</p>
+              <p className="mt-0.5 text-sm font-bold text-ink tabular-nums">
+                {cfg?.committeeDeadlineOrdinaryDays ?? 10}d / {cfg?.committeeDeadlineUrgencyDays ?? 5}d /{" "}
+                {cfg?.committeeDeadlineSpecialDays ?? 20}d
               </p>
             </div>
-            <div className="rounded-lg bg-surface-muted/70 p-3">
-              <p className="text-ink-muted">Antifraude Plenário</p>
-              <p className="font-bold text-ink">
+            <div className="rounded-xl border border-line/70 bg-surface-muted/50 p-3.5">
+              <p className="text-ink-muted">Presença Antifraude</p>
+              <p className="mt-0.5 text-sm font-bold text-ink tabular-nums">
                 Raio {cfg?.plenaryRadiusMeters ?? 150}m • QR {cfg?.qrRotationSeconds ?? 60}s
               </p>
             </div>
@@ -192,7 +421,7 @@ export default async function DashboardPage({
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
               <Shield className="h-5 w-5 text-civic-800" aria-hidden="true" />
-              Permissões RBAC Concedidas ({permissions.length})
+              Permissões do Perfil ({permissions.length})
             </CardTitle>
             <CardDescription>
               Perfil autenticado: <strong>{getRoleLabel(session.role)}</strong>
@@ -209,183 +438,6 @@ export default async function DashboardPage({
         </Card>
       </div>
 
-      {/* Módulos da Arquitetura — Navegação por Perfil RBAC */}
-      <section className="mt-8" aria-labelledby="modules-heading">
-        <h2 id="modules-heading" className="mb-3 text-lg font-bold text-civic-950">
-          Módulos do Ecossistema
-        </h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {canAccessPath(session.role, "/dashboard/legislativo") && (
-            <Card className="flex flex-col justify-between">
-              <CardHeader>
-                <Gavel className="mb-1 h-5 w-5 text-civic-800" aria-hidden="true" />
-                <CardTitle className="text-sm">1. Processo Legislativo</CardTitle>
-                <CardDescription className="text-xs">
-                  Protocolo 48h, Despacho, Comissões, Trava Regimental, Emendas e Ata.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="pt-3">
-                <Link
-                  href="/dashboard/legislativo"
-                  className="inline-flex min-h-[44px] w-full items-center justify-between rounded-lg bg-civic-900 px-3 py-2 text-xs font-bold text-white hover:bg-civic-800"
-                >
-                  Acessar Legislativo
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </CardContent>
-            </Card>
-          )}
-
-          {(canAccessPath(session.role, "/vereador") ||
-            canAccessPath(session.role, "/mesa")) && (
-            <Card className="flex flex-col justify-between">
-              <CardHeader>
-                <Smartphone className="mb-1 h-5 w-5 text-legislative-700" aria-hidden="true" />
-                <CardTitle className="text-sm">2. Plenário ao Vivo</CardTitle>
-                <CardDescription className="text-xs">
-                  App PWA Vereador, Mesa Diretora e Painel TV em tempo real.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-2 pt-3">
-                {canAccessPath(session.role, "/vereador") && (
-                  <Link
-                    href="/vereador"
-                    className="inline-flex min-h-[44px] w-full items-center justify-between rounded-lg bg-legislative-700 px-3 py-2 text-xs font-bold text-white hover:bg-legislative-800"
-                  >
-                    App do Vereador (PWA)
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </Link>
-                )}
-                {canAccessPath(session.role, "/mesa") && (
-                  <Link
-                    href="/mesa"
-                    className="inline-flex min-h-[44px] w-full items-center justify-between rounded-lg border border-line bg-surface-elevated px-3 py-2 text-xs font-bold text-ink hover:bg-surface-muted"
-                  >
-                    Painel da Mesa Diretora
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </Link>
-                )}
-                <Link
-                  href="/painel-tv"
-                  className="inline-flex min-h-[44px] w-full items-center justify-between rounded-lg border border-line bg-surface-muted px-3 py-2 text-xs font-semibold text-ink hover:bg-slate-200"
-                >
-                  Abrir Painel TV
-                  <Tv className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </CardContent>
-            </Card>
-          )}
-
-          {!canAccessPath(session.role, "/vereador") &&
-            !canAccessPath(session.role, "/mesa") && (
-              <Card className="flex flex-col justify-between">
-                <CardHeader>
-                  <Tv className="mb-1 h-5 w-5 text-legislative-700" aria-hidden="true" />
-                  <CardTitle className="text-sm">2. Painel TV do Plenário</CardTitle>
-                  <CardDescription className="text-xs">
-                    Transmissão de quórum, votações nominais e cronômetro da tribuna.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="pt-3">
-                  <Link
-                    href="/painel-tv"
-                    className="inline-flex min-h-[44px] w-full items-center justify-between rounded-lg border border-line bg-surface-muted px-3 py-2 text-xs font-bold text-ink hover:bg-slate-200"
-                  >
-                    Abrir Painel TV
-                    <Tv className="h-4 w-4" aria-hidden="true" />
-                  </Link>
-                </CardContent>
-              </Card>
-            )}
-
-          {canAccessPath(session.role, "/dashboard/pntp") && (
-            <Card className="flex flex-col justify-between">
-              <CardHeader>
-                <ShieldCheck className="mb-1 h-5 w-5 text-sky-700" aria-hidden="true" />
-                <CardTitle className="text-sm">3. Transparência &amp; Alertas PNTP</CardTitle>
-                <CardDescription className="text-xs">
-                  Motor PNTP 2026 Selo Diamante, Semáforo de Prazos e e-SIC/Ouvidoria.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-2 pt-3">
-                <Link
-                  href="/dashboard/pntp"
-                  className="inline-flex min-h-[44px] w-full items-center justify-between rounded-lg bg-sky-800 px-3 py-2 text-xs font-bold text-white hover:bg-sky-900"
-                >
-                  Painel PNTP &amp; Alertas
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-                <Link
-                  href="/transparencia"
-                  className="inline-flex min-h-[44px] w-full items-center justify-between rounded-lg border border-line bg-surface-elevated px-3 py-2 text-xs font-semibold text-ink hover:bg-surface-muted"
-                >
-                  Portal Público (/transparencia)
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </CardContent>
-            </Card>
-          )}
-
-          {(canAccessPath(session.role, "/dashboard/patrimonio") ||
-            canAccessPath(session.role, "/dashboard/combustivel")) && (
-            <Card className="flex flex-col justify-between">
-              <CardHeader>
-                <div className="mb-1 flex items-center gap-1.5">
-                  <Package className="h-5 w-5 text-amber-700" aria-hidden="true" />
-                  <Car className="h-5 w-5 text-amber-700" aria-hidden="true" />
-                </div>
-                <CardTitle className="text-sm">4. Patrimônio &amp; Frota</CardTitle>
-                <CardDescription className="text-xs">
-                  QR Code, TRB, Depreciação MCASP, Hodômetro e Alertas km/L.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-2 pt-3">
-                {canAccessPath(session.role, "/dashboard/patrimonio") && (
-                  <Link
-                    href="/dashboard/patrimonio"
-                    className="inline-flex min-h-[44px] w-full items-center justify-between rounded-lg bg-amber-800 px-3 py-2 text-xs font-bold text-white hover:bg-amber-900"
-                  >
-                    Controle de Patrimônio
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </Link>
-                )}
-                {canAccessPath(session.role, "/dashboard/combustivel") && (
-                  <Link
-                    href="/dashboard/combustivel"
-                    className="inline-flex min-h-[44px] w-full items-center justify-between rounded-lg border border-line bg-surface-elevated px-3 py-2 text-xs font-bold text-ink hover:bg-surface-muted"
-                  >
-                    Frota &amp; Combustível
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </Link>
-                )}
-              </CardContent>
-            </Card>
-          )}
-
-          {!canAccessPath(session.role, "/dashboard/patrimonio") &&
-            !canAccessPath(session.role, "/dashboard/combustivel") && (
-              <Card className="flex flex-col justify-between">
-                <CardHeader>
-                  <ClipboardList className="mb-1 h-5 w-5 text-civic-700" aria-hidden="true" />
-                  <CardTitle className="text-sm">Portal da Transparência</CardTitle>
-                  <CardDescription className="text-xs">
-                    Consulta pública sem login dos dados legislativos e financeiros.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="pt-3">
-                  <Link
-                    href="/transparencia"
-                    className="inline-flex min-h-[44px] w-full items-center justify-between rounded-lg border border-line bg-surface-elevated px-3 py-2 text-xs font-bold text-ink hover:bg-surface-muted"
-                  >
-                    Acessar Portal Público
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </Link>
-                </CardContent>
-              </Card>
-            )}
-        </div>
-      </section>
-
       {/* Últimos registros da Trilha de Auditoria Imutável (restrito a perfis com audit:view) */}
       {canViewAudit && (
         <Card className="mt-8">
@@ -396,7 +448,7 @@ export default async function DashboardPage({
             {recentAudits.map((log) => (
               <div
                 key={log.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded border border-line/60 px-3 py-2"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line/70 bg-surface-muted/30 px-3.5 py-2.5"
               >
                 <div className="flex items-center gap-2">
                   <Badge variant="navy" className="font-mono text-[10px]">
@@ -406,7 +458,7 @@ export default async function DashboardPage({
                     {log.entityType} ({log.entityId.slice(0, 12)}…)
                   </span>
                 </div>
-                <span className="text-ink-muted">
+                <span className="text-ink-muted tabular-nums">
                   IP: {log.ipAddress ?? "—"} • {formatDateTimeBR(log.createdAt)}
                 </span>
               </div>

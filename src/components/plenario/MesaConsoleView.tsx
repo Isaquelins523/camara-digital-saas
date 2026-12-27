@@ -170,54 +170,58 @@ export function MesaConsoleView({ initialSnapshot }: { initialSnapshot: MesaSnap
   return (
     <div className="space-y-6">
       {/* Cabeçalho da Mesa Diretora */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="navy">Mesa Diretora</Badge>
-            <Badge variant={connectionState === "connected" ? "green" : "yellow"}>
-              <Radio className="h-3 w-3" aria-hidden="true" />
-              {connectionState === "connected" ? "Tempo Real SSE Ativo" : "Reconectando SSE"}
-            </Badge>
-            {session && (
-              <Badge variant="diamond">
-                {SESSION_STATUS_LABELS[session.status]} • {SESSION_PHASE_LABELS[session.currentPhase]}
+      <div className="rounded-2xl border border-line bg-surface-elevated p-5 shadow-card sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="navy" dot>
+                Mesa Diretora
               </Badge>
-            )}
+              <Badge variant={connectionState === "connected" ? "green" : "yellow"} dot>
+                <Radio className="h-3 w-3" aria-hidden="true" />
+                {connectionState === "connected" ? "Tempo Real SSE Ativo" : "Reconectando SSE"}
+              </Badge>
+              {session && (
+                <Badge variant="diamond">
+                  {SESSION_STATUS_LABELS[session.status]} • {SESSION_PHASE_LABELS[session.currentPhase]}
+                </Badge>
+              )}
+            </div>
+            <h1 className="mt-2.5 text-2xl font-extrabold tracking-tight text-civic-950 sm:text-3xl">
+              Controle do Plenário — {snapshot.chamber.name}
+            </h1>
+            <p className="mt-1 text-sm text-ink-muted">
+              Gestão regimental de abertura, fases, lista de presença QR, tribuna, votações e contingência auditada.
+            </p>
           </div>
-          <h1 className="mt-2 text-2xl font-extrabold text-civic-950 sm:text-3xl">
-            Controle do Plenário — {snapshot.chamber.name}
-          </h1>
-          <p className="mt-1 text-sm text-ink-muted">
-            Gestão regimental de abertura, fases, lista de presença QR, tribuna, votações e contingência auditada.
-          </p>
-        </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <select
-            aria-label="Selecionar Sessão Legislativa"
-            value={selectedSessionId}
-            onChange={(e) => {
-              const id = e.target.value;
-              setSelectedSessionId(id);
-              void refreshState(id);
-            }}
-            className="min-h-[44px] rounded-lg border border-line bg-surface-elevated px-3 py-2 text-sm font-semibold text-ink"
-          >
-            {snapshot.sessions.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.number}ª Sessão/{s.year} — {SESSION_STATUS_LABELS[s.status]}
-              </option>
-            ))}
-          </select>
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Selecionar Sessão Legislativa"
+              value={selectedSessionId}
+              onChange={(e) => {
+                const id = e.target.value;
+                setSelectedSessionId(id);
+                void refreshState(id);
+              }}
+              className="min-h-[44px] rounded-xl border border-line bg-surface px-3.5 py-2 text-sm font-semibold text-ink transition-all focus:border-civic-600 focus:bg-white focus:ring-4 focus:ring-civic-600/15"
+            >
+              {snapshot.sessions.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.number}ª Sessão/{s.year} — {SESSION_STATUS_LABELS[s.status]}
+                </option>
+              ))}
+            </select>
 
-          <Link
-            href={session ? `/painel-tv?sessionId=${encodeURIComponent(session.id)}` : "/painel-tv"}
-            target="_blank"
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-civic-900 px-4 py-2 text-sm font-bold text-white hover:bg-civic-800"
-          >
-            <Tv className="h-4 w-4" aria-hidden="true" />
-            Abrir Painel TV
-          </Link>
+            <Link
+              href={session ? `/painel-tv?sessionId=${encodeURIComponent(session.id)}` : "/painel-tv"}
+              target="_blank"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-civic-900 px-4 py-2 text-sm font-bold text-white shadow-sm transition-all hover:bg-civic-800 active:scale-[0.98]"
+            >
+              <Tv className="h-4 w-4" aria-hidden="true" />
+              Abrir Painel TV
+            </Link>
+          </div>
         </div>
       </div>
 

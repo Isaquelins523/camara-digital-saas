@@ -587,83 +587,110 @@ export function PatrimonioDashboard({
 
       {/* KPIs */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardContent className="flex items-center justify-between pt-5">
+        <Card className="hover:shadow-elevated">
+          <CardContent className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-xs font-semibold uppercase text-ink-muted">Bens Cadastrados</p>
-              <p className="mt-1 text-2xl font-extrabold text-civic-950">
+              <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">
+                Bens Cadastrados
+              </p>
+              <p className="mt-1.5 text-2xl font-extrabold tracking-tight text-civic-950 tabular-nums">
                 {kpis.activeCount} ativos
               </p>
-              <p className="text-xs text-ink-muted">{kpis.disposedCount} baixado(s)</p>
+              <p className="text-xs text-ink-muted tabular-nums">{kpis.disposedCount} baixado(s)</p>
             </div>
-            <Package className="h-7 w-7 text-civic-700" aria-hidden="true" />
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-civic-50 text-civic-700 ring-1 ring-civic-200/80">
+              <Package className="h-6 w-6" aria-hidden="true" />
+            </div>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardContent className="flex items-center justify-between pt-5">
+        <Card className="hover:shadow-elevated">
+          <CardContent className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-xs font-semibold uppercase text-ink-muted">Valor de Aquisição</p>
-              <p className="mt-1 text-2xl font-extrabold text-ink">
+              <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">
+                Valor de Aquisição
+              </p>
+              <p className="mt-1.5 text-2xl font-extrabold tracking-tight text-ink tabular-nums">
                 {formatCurrencyBRL(kpis.acquisitionTotal)}
               </p>
             </div>
-            <CheckCircle2 className="h-7 w-7 text-emerald-700" aria-hidden="true" />
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80">
+              <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
+            </div>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardContent className="flex items-center justify-between pt-5">
+        <Card className="hover:shadow-elevated">
+          <CardContent className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-xs font-semibold uppercase text-ink-muted">Valor Contábil Atual</p>
-              <p className="mt-1 text-2xl font-extrabold text-legislative-800">
+              <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">
+                Valor Contábil Atual
+              </p>
+              <p className="mt-1.5 text-2xl font-extrabold tracking-tight text-legislative-800 tabular-nums">
                 {formatCurrencyBRL(kpis.bookTotal)}
               </p>
             </div>
-            <Calculator className="h-7 w-7 text-legislative-700" aria-hidden="true" />
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-sky-50 text-sky-700 ring-1 ring-sky-200/80">
+              <Calculator className="h-6 w-6" aria-hidden="true" />
+            </div>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardContent className="flex items-center justify-between pt-5">
+        <Card className="hover:shadow-elevated">
+          <CardContent className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-xs font-semibold uppercase text-ink-muted">TRBs Emitidos</p>
-              <p className="mt-1 text-2xl font-extrabold text-amber-800">{transfers.length}</p>
+              <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">
+                TRBs Emitidos
+              </p>
+              <p className="mt-1.5 text-2xl font-extrabold tracking-tight text-amber-800 tabular-nums">
+                {transfers.length}
+              </p>
             </div>
-            <ArrowLeftRight className="h-7 w-7 text-amber-700" aria-hidden="true" />
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-50 text-amber-700 ring-1 ring-amber-200/80">
+              <ArrowLeftRight className="h-6 w-6" aria-hidden="true" />
+            </div>
           </CardContent>
         </Card>
       </div>
 
       {/* Navegação por Abas */}
-      <div className="flex flex-wrap gap-2 border-b border-line pb-3" role="tablist" aria-label="Seções do Controle de Patrimônio">
-        <Button
-          role="tab"
-          aria-selected={activeTab === "bens"}
-          variant={activeTab === "bens" ? "primary" : "outline"}
-          onClick={() => setActiveTab("bens")}
+      <div className="rounded-2xl border border-line bg-surface-elevated p-1.5 shadow-card">
+        <div
+          className="no-scrollbar flex items-center gap-1.5 overflow-x-auto sm:flex-wrap sm:overflow-visible"
+          role="tablist"
+          aria-label="Seções do Controle de Patrimônio"
         >
-          <Package className="h-4 w-4" aria-hidden="true" />
-          Bens &amp; Etiquetas QR ({assets.length})
-        </Button>
-        <Button
-          role="tab"
-          aria-selected={activeTab === "trb"}
-          variant={activeTab === "trb" ? "primary" : "outline"}
-          onClick={() => setActiveTab("trb")}
-        >
-          <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />
-          Transferências &amp; TRB ({transfers.length})
-        </Button>
-        <Button
-          role="tab"
-          aria-selected={activeTab === "inventario"}
-          variant={activeTab === "inventario" ? "primary" : "outline"}
-          onClick={() => setActiveTab("inventario")}
-        >
-          <ScanLine className="h-4 w-4" aria-hidden="true" />
-          Inventário via QR Code ({campaigns.length})
-        </Button>
+          <Button
+            role="tab"
+            aria-selected={activeTab === "bens"}
+            variant={activeTab === "bens" ? "primary" : "ghost"}
+            className="shrink-0 whitespace-nowrap"
+            onClick={() => setActiveTab("bens")}
+          >
+            <Package className="h-4 w-4" aria-hidden="true" />
+            Bens &amp; Etiquetas QR ({assets.length})
+          </Button>
+          <Button
+            role="tab"
+            aria-selected={activeTab === "trb"}
+            variant={activeTab === "trb" ? "primary" : "ghost"}
+            className="shrink-0 whitespace-nowrap"
+            onClick={() => setActiveTab("trb")}
+          >
+            <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />
+            Transferências &amp; TRB ({transfers.length})
+          </Button>
+          <Button
+            role="tab"
+            aria-selected={activeTab === "inventario"}
+            variant={activeTab === "inventario" ? "primary" : "ghost"}
+            className="shrink-0 whitespace-nowrap"
+            onClick={() => setActiveTab("inventario")}
+          >
+            <ScanLine className="h-4 w-4" aria-hidden="true" />
+            Inventário via QR Code ({campaigns.length})
+          </Button>
+        </div>
       </div>
 
       {/* ABA 1: BENS PATRIMONIAIS */}
@@ -1354,7 +1381,7 @@ export function PatrimonioDashboard({
       {/* MODAL ETIQUETA QR CODE IMPRIMÍVEL */}
       {qrModalAsset && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           aria-labelledby="qr-modal-title"
@@ -1398,7 +1425,7 @@ export function PatrimonioDashboard({
       {/* MODAL TRANSFERÊNCIA / TRB */}
       {transferModalAsset && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           aria-labelledby="trb-modal-title"
@@ -1452,7 +1479,7 @@ export function PatrimonioDashboard({
       {/* MODAL BAIXA PATRIMONIAL */}
       {disposeModalAsset && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           aria-labelledby="dispose-modal-title"

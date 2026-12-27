@@ -43,21 +43,16 @@ export default async function LoginPage({
     (process.env.NODE_ENV !== "production" || process.env.SHOW_DEMO_ACCOUNTS === "true");
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
-      <Breadcrumbs items={[{ label: "Início", href: "/" }, { label: "Acesso Interno" }]} />
-      <div className="mb-6">
-        <h1 className="text-2xl font-extrabold text-civic-950 sm:text-3xl">
-          Autenticação Institucional
-        </h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          O Portal da Transparência é público e dispensa login. Esta tela é exclusiva para
-          vereadores, Mesa Diretora, Secretaria Legislativa e Controle Interno.
-        </p>
+    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
+      <div data-portal-chrome="true">
+        <Breadcrumbs items={[{ label: "Início", href: "/" }, { label: "Acesso Interno" }]} />
       </div>
 
       <LoginForm
         chamberSlug={chamber.slug}
         chamberName={chamber.name}
+        municipality={chamber.municipality}
+        state={chamber.state}
         nextPath={params.next}
         initialError={params.error}
         showDemoAccounts={showDemoAccounts}

@@ -506,88 +506,109 @@ export function CombustivelDashboard({
 
       {/* KPIs */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardContent className="flex items-center justify-between pt-5">
+        <Card className="hover:shadow-elevated">
+          <CardContent className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-xs font-semibold uppercase text-ink-muted">Veículos Ativos</p>
-              <p className="mt-1 text-2xl font-extrabold text-civic-950">
+              <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">
+                Veículos Ativos
+              </p>
+              <p className="mt-1.5 text-2xl font-extrabold tracking-tight text-civic-950 tabular-nums">
                 {kpis.activeVehicles} / {vehicles.length}
               </p>
             </div>
-            <Car className="h-7 w-7 text-civic-700" aria-hidden="true" />
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-civic-50 text-civic-700 ring-1 ring-civic-200/80">
+              <Car className="h-6 w-6" aria-hidden="true" />
+            </div>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardContent className="flex items-center justify-between pt-5">
+        <Card className="hover:shadow-elevated">
+          <CardContent className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-xs font-semibold uppercase text-ink-muted">
+              <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">
                 Motoristas Habilitados
               </p>
-              <p className="mt-1 text-2xl font-extrabold text-legislative-800">
+              <p className="mt-1.5 text-2xl font-extrabold tracking-tight text-legislative-800 tabular-nums">
                 {kpis.validDrivers} / {drivers.length}
               </p>
             </div>
-            <UserCheck className="h-7 w-7 text-legislative-700" aria-hidden="true" />
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-legislative-700 ring-1 ring-emerald-200/80">
+              <UserCheck className="h-6 w-6" aria-hidden="true" />
+            </div>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardContent className="flex items-center justify-between pt-5">
+        <Card className="hover:shadow-elevated">
+          <CardContent className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-xs font-semibold uppercase text-ink-muted">
+              <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">
                 Saldo Contratos Ativos
               </p>
-              <p className="mt-1 text-2xl font-extrabold text-emerald-800">
+              <p className="mt-1.5 text-2xl font-extrabold tracking-tight text-emerald-800 tabular-nums">
                 {formatCurrencyBRL(kpis.totalContractBalance)}
               </p>
             </div>
-            <FileText className="h-7 w-7 text-emerald-700" aria-hidden="true" />
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-sky-50 text-sky-700 ring-1 ring-sky-200/80">
+              <FileText className="h-6 w-6" aria-hidden="true" />
+            </div>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardContent className="flex items-center justify-between pt-5">
+        <Card className="hover:shadow-elevated">
+          <CardContent className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-xs font-semibold uppercase text-ink-muted">
+              <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">
                 Alertas Antifraude
               </p>
-              <p className="mt-1 text-2xl font-extrabold text-red-700">{kpis.openAlerts}</p>
+              <p className="mt-1.5 text-2xl font-extrabold tracking-tight text-red-700 tabular-nums">
+                {kpis.openAlerts}
+              </p>
             </div>
-            <ShieldAlert className="h-7 w-7 text-red-600" aria-hidden="true" />
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-50 text-amber-700 ring-1 ring-amber-200/80">
+              <ShieldAlert className="h-6 w-6" aria-hidden="true" />
+            </div>
           </CardContent>
         </Card>
       </div>
 
       {/* Abas */}
-      <div className="flex flex-wrap gap-2 border-b border-line pb-3" role="tablist" aria-label="Seções de Combustível e Frota">
-        <Button
-          role="tab"
-          aria-selected={activeTab === "abastecimento"}
-          variant={activeTab === "abastecimento" ? "primary" : "outline"}
-          onClick={() => setActiveTab("abastecimento")}
+      <div className="rounded-2xl border border-line bg-surface-elevated p-1.5 shadow-card">
+        <div
+          className="no-scrollbar flex items-center gap-1.5 overflow-x-auto sm:flex-wrap sm:overflow-visible"
+          role="tablist"
+          aria-label="Seções de Combustível e Frota"
         >
-          <Fuel className="h-4 w-4" aria-hidden="true" />
-          Abastecimentos &amp; Contratos ({logs.length})
-        </Button>
-        <Button
-          role="tab"
-          aria-selected={activeTab === "frota"}
-          variant={activeTab === "frota" ? "primary" : "outline"}
-          onClick={() => setActiveTab("frota")}
-        >
-          <Car className="h-4 w-4" aria-hidden="true" />
-          Veículos &amp; Motoristas ({vehicles.length} / {drivers.length})
-        </Button>
-        <Button
-          role="tab"
-          aria-selected={activeTab === "alertas"}
-          variant={activeTab === "alertas" ? "primary" : "outline"}
-          onClick={() => setActiveTab("alertas")}
-        >
-          <AlertTriangle className="h-4 w-4" aria-hidden="true" />
-          Alertas Antifraude ({kpis.openAlerts} abertos)
-        </Button>
+          <Button
+            role="tab"
+            aria-selected={activeTab === "abastecimento"}
+            variant={activeTab === "abastecimento" ? "primary" : "ghost"}
+            className="shrink-0 whitespace-nowrap"
+            onClick={() => setActiveTab("abastecimento")}
+          >
+            <Fuel className="h-4 w-4" aria-hidden="true" />
+            Abastecimentos &amp; Contratos ({logs.length})
+          </Button>
+          <Button
+            role="tab"
+            aria-selected={activeTab === "frota"}
+            variant={activeTab === "frota" ? "primary" : "ghost"}
+            className="shrink-0 whitespace-nowrap"
+            onClick={() => setActiveTab("frota")}
+          >
+            <Car className="h-4 w-4" aria-hidden="true" />
+            Veículos &amp; Motoristas ({vehicles.length} / {drivers.length})
+          </Button>
+          <Button
+            role="tab"
+            aria-selected={activeTab === "alertas"}
+            variant={activeTab === "alertas" ? "primary" : "ghost"}
+            className="shrink-0 whitespace-nowrap"
+            onClick={() => setActiveTab("alertas")}
+          >
+            <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+            Alertas Antifraude ({kpis.openAlerts} abertos)
+          </Button>
+        </div>
       </div>
 
       {/* ABA 1: ABASTECIMENTO & CONTRATOS */}
