@@ -4,7 +4,9 @@ import { z } from "zod";
 import { requireApiChamberContext } from "@/lib/api-auth";
 import { createAuditLog } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";
+import { isSafeUploadOrHttpUrl } from "@/lib/rbac";
 import { extractClientIp } from "@/lib/tenant";
+import { deleteLocalUploadIfOwned, parseLocalUploadUrl } from "@/lib/uploads";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +32,16 @@ const optionalNullableUrl = z.preprocess((val) => {
   }
   return val;
 }, z.string().url("Informe uma URL válida (iniciando com http:// ou https://).").max(500).nullable().optional());
+
+const optionalNullableSafeUrl = z.preprocess((val) => {
+  if (val === undefined) return undefined;
+  if (val === null) return null;
+  if (typeof val === "string") {
+    const trimmed = val.trim();
+    return trimmed === "" ? null : trimmed;
+  }
+  return val;
+}, z.string().max(500).refine(isSafeUploadOrHttpUrl, "Informe uma URL de arquivo válida (/api/uploads/... ou http(s)://...).").nullable().optional());
 
 const updateChamberSettingsSchema = z.object({
   name: z
@@ -63,6 +75,7 @@ const updateChamberSettingsSchema = z.object({
   websiteUrl: optionalNullableUrl,
   radarUrl: optionalNullableUrl,
   youtubeChannelUrl: optionalNullableUrl,
+  logoUrl: optionalNullableSafeUrl,
   dpoName: z
     .string()
     .trim()
@@ -117,6 +130,7 @@ export async function PATCH(request: NextRequest) {
     }
 
     const data = parsed.data;
+    const previousLogoUrl = ctx.chamber.logoUrl;
     const updateData: Prisma.ChamberUpdateInput = {};
 
     if (data.name !== undefined) updateData.name = data.name;
@@ -160,11 +174,25 @@ export async function PATCH(request: NextRequest) {
       updateData.secondaryColor = data.secondaryColor;
     }
     if (data.accentColor !== undefined) updateData.accentColor = data.accentColor;
+    if (data.logoUrl !== undefined) updateData.logoUrl = data.logoUrl;
 
     const chamber = await prisma.chamber.update({
       where: { id: ctx.chamberId },
       data: updateData,
     });
+
+    if (
+      data.logoUrl !== undefined &&
+      previousLogoUrl &&
+      previousLogoUrl !== chamber.logoUrl
+    ) {
+      const parsedOldLogo = parseLocalUploadUrl(previousLogoUrl, ctx.chamberId);
+      if (parsedOldLogo?.category === "chamber-logo") {
+        await deleteLocalUploadIfOwned(previousLogoUrl, ctx.chamberId).catch(
+          () => undefined
+        );
+      }
+    }
 
     await createAuditLog({
       chamberId: ctx.chamberId,

@@ -10,6 +10,7 @@ import { requireApiChamberContext } from "@/lib/api-auth";
 import { createAuditLog } from "@/lib/audit";
 import { markPntpCriteriaUpdated } from "@/lib/pntp-sync";
 import { prisma } from "@/lib/prisma";
+import { isSafeUploadOrHttpUrl } from "@/lib/rbac";
 import { extractClientIp } from "@/lib/tenant";
 import {
   evaluateProtocolAdvance,
@@ -24,7 +25,26 @@ const createPropositionSchema = z.object({
   authorName: z.string().trim().min(2).max(200).optional(),
   summary: z.string().trim().min(10, "A ementa deve ter pelo menos 10 caracteres.").max(2000),
   fullText: z.string().trim().min(10, "O texto integral é obrigatório."),
-  attachmentUrl: z.string().trim().url().nullable().optional(),
+  attachmentUrl: z.preprocess(
+    (val) => {
+      if (val === undefined) return undefined;
+      if (val === null) return null;
+      if (typeof val === "string") {
+        const trimmed = val.trim();
+        return trimmed === "" ? null : trimmed;
+      }
+      return val;
+    },
+    z
+      .string()
+      .max(500)
+      .refine(
+        isSafeUploadOrHttpUrl,
+        "Informe uma URL de anexo segura (/api/uploads/... ou http(s)://...)."
+      )
+      .nullable()
+      .optional()
+  ),
   regime: z.nativeEnum(TramitationRegime).default("ORDINARY"),
   quorumType: z.nativeEnum(QuorumType).optional(),
   requiredTurns: z.number().int().min(1).max(2).optional(),

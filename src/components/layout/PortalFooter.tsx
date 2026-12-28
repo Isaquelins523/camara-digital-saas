@@ -1,4 +1,5 @@
 import React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import {
   Award,
@@ -20,6 +21,7 @@ interface PortalFooterProps {
     address: string;
     phone: string;
     email: string;
+    logoUrl?: string | null;
     dpoName: string;
     dpoEmail: string;
     privacyPolicyUpdatedAt: Date | null;
@@ -28,6 +30,8 @@ interface PortalFooterProps {
 }
 
 export function PortalFooter({ chamber }: PortalFooterProps) {
+  const logoSrc = chamber.logoUrl?.trim() || null;
+
   return (
     <footer className="mt-20 border-t border-civic-800/60 bg-civic-950 text-slate-200">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
@@ -35,9 +39,22 @@ export function PortalFooter({ chamber }: PortalFooterProps) {
           {/* Coluna 1: Identidade Institucional */}
           <div className="space-y-4 md:col-span-5">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white ring-1 ring-white/15">
-                <Building2 className="h-5 w-5" aria-hidden="true" />
-              </div>
+              {logoSrc ? (
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-1 ring-1 ring-white/20">
+                  <Image
+                    src={logoSrc}
+                    alt={`Brasão oficial de ${chamber.name}`}
+                    width={40}
+                    height={40}
+                    unoptimized
+                    className="h-full w-full object-contain"
+                  />
+                </div>
+              ) : (
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white ring-1 ring-white/15">
+                  <Building2 className="h-5 w-5" aria-hidden="true" />
+                </div>
+              )}
               <div>
                 <p className="text-base font-extrabold tracking-tight text-white">
                   {chamber.name}

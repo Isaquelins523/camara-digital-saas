@@ -5,11 +5,32 @@ import { createAuditLog } from "@/lib/audit";
 import { publishPlenaryEvent } from "@/lib/plenary-realtime";
 import { markPntpCriteriaUpdated } from "@/lib/pntp-sync";
 import { prisma } from "@/lib/prisma";
+import { isSafeUploadOrHttpUrl } from "@/lib/rbac";
 import { extractClientIp } from "@/lib/tenant";
+import { deleteLocalUploadIfOwned, parseLocalUploadUrl } from "@/lib/uploads";
 
 const finalizeMinutesSchema = z.object({
   editedContent: z.string().trim().min(20).optional(),
-  pdfUrl: z.string().trim().url().nullable().optional(),
+  pdfUrl: z.preprocess(
+    (val) => {
+      if (val === undefined) return undefined;
+      if (val === null) return null;
+      if (typeof val === "string") {
+        const trimmed = val.trim();
+        return trimmed === "" ? null : trimmed;
+      }
+      return val;
+    },
+    z
+      .string()
+      .max(500)
+      .refine(
+        isSafeUploadOrHttpUrl,
+        "Informe uma URL de PDF segura (/api/uploads/... ou http(s)://...)."
+      )
+      .nullable()
+      .optional()
+  ),
 });
 
 const DIMENSION_20_AUTO_CODES = ["20.3", "20.4", "20.6", "20.7", "20.9", "20.11"];
@@ -56,7 +77,7 @@ export async function POST(
         status: "FINALIZED_PUBLISHED",
         publishedAt: now,
         finalizedByUserId: ctx.session.userId,
-        pdfUrl: parsed.data.pdfUrl ?? existing.pdfUrl,
+        pdfUrl: parsed.data.pdfUrl !== undefined ? parsed.data.pdfUrl : existing.pdfUrl,
       },
       include: {
         session: {
@@ -74,6 +95,19 @@ export async function POST(
 
     return { minutes, pntpSync };
   });
+
+  if (
+    parsed.data.pdfUrl !== undefined &&
+    existing.pdfUrl &&
+    existing.pdfUrl !== result.minutes.pdfUrl
+  ) {
+    const parsedOldPdf = parseLocalUploadUrl(existing.pdfUrl, ctx.chamberId);
+    if (parsedOldPdf?.category === "minutes-pdf") {
+      await deleteLocalUploadIfOwned(existing.pdfUrl, ctx.chamberId).catch(
+        () => undefined
+      );
+    }
+  }
 
   await createAuditLog({
     chamberId: ctx.chamberId,

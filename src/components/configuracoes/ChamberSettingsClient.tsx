@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
 import type { BoardRole } from "@prisma/client";
 import {
   Building2,
@@ -20,13 +22,8 @@ import {
 import { AlertBanner } from "@/components/ui/AlertBanner";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/Card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
+import { FileUploadField } from "@/components/ui/FileUploadField";
 import { Input } from "@/components/ui/Input";
 import {
   DataTable,
@@ -55,6 +52,7 @@ export interface SettingsChamberData {
   websiteUrl: string | null;
   radarUrl: string;
   youtubeChannelUrl: string | null;
+  logoUrl: string | null;
   dpoName: string;
   dpoEmail: string;
   dpoPhone: string | null;
@@ -128,6 +126,7 @@ export interface SettingsCouncilorItem {
   boardRole: BoardRole;
   isPartyLeader: boolean;
   biography: string | null;
+  photoUrl: string | null;
   isActive: boolean;
   mandateStart: string;
   mandateEnd: string;
@@ -183,6 +182,14 @@ const SESSION_DAYS = [
   { value: 6, label: "Sábado" },
 ];
 
+function getInitials(name: string): string {
+  const cleaned = name.replace(/^Ver\.?\s+/i, "").trim();
+  const parts = cleaned.split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "VP";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
 export function ChamberSettingsClient({
   initialChamber,
   initialRegiment,
@@ -191,6 +198,7 @@ export function ChamberSettingsClient({
   currentUserId,
   currentUserRole,
 }: ChamberSettingsClientProps) {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<SettingsTabId>("chamber");
   const [chamber, setChamber] = useState<SettingsChamberData>(initialChamber);
   const [users, setUsers] = useState<SettingsUserItem[]>(initialUsers);
@@ -218,6 +226,7 @@ export function ChamberSettingsClient({
     websiteUrl: initialChamber.websiteUrl ?? "",
     radarUrl: initialChamber.radarUrl,
     youtubeChannelUrl: initialChamber.youtubeChannelUrl ?? "",
+    logoUrl: initialChamber.logoUrl ?? (null as string | null),
     dpoName: initialChamber.dpoName,
     dpoEmail: initialChamber.dpoEmail,
     dpoPhone: initialChamber.dpoPhone ?? "",
@@ -321,6 +330,7 @@ export function ChamberSettingsClient({
     isPartyLeader: boolean;
     legislature: string;
     biography: string;
+    photoUrl: string | null;
     votingPin: string;
   }>({
     userId: "",
@@ -330,6 +340,7 @@ export function ChamberSettingsClient({
     isPartyLeader: false,
     legislature: "2025-2028",
     biography: "",
+    photoUrl: null,
     votingPin: "",
   });
   const [editingCouncilor, setEditingCouncilor] =
@@ -341,6 +352,7 @@ export function ChamberSettingsClient({
     isPartyLeader: boolean;
     legislature: string;
     biography: string;
+    photoUrl: string | null;
     isActive: boolean;
     votingPin: string;
   }>({
@@ -350,6 +362,7 @@ export function ChamberSettingsClient({
     isPartyLeader: false,
     legislature: "2025-2028",
     biography: "",
+    photoUrl: null,
     isActive: true,
     votingPin: "",
   });
@@ -394,7 +407,13 @@ export function ChamberSettingsClient({
       users?: SettingsUserItem[];
       councilors?: SettingsCouncilorItem[];
     };
-    if (data.chamber) setChamber(data.chamber);
+    if (data.chamber) {
+      setChamber(data.chamber);
+      setChamberForm((prev) => ({
+        ...prev,
+        logoUrl: data.chamber?.logoUrl ?? null,
+      }));
+    }
     if (Array.isArray(data.users)) setUsers(data.users);
     if (Array.isArray(data.councilors)) setCouncilors(data.councilors);
   }
@@ -442,6 +461,7 @@ export function ChamberSettingsClient({
           ...chamberForm,
           websiteUrl: chamberForm.websiteUrl.trim() || null,
           youtubeChannelUrl: chamberForm.youtubeChannelUrl.trim() || null,
+          logoUrl: chamberForm.logoUrl?.trim() || null,
           dpoPhone: chamberForm.dpoPhone.trim() || null,
         }),
       });
@@ -464,7 +484,12 @@ export function ChamberSettingsClient({
 
       if (payload.chamber) {
         setChamber(payload.chamber);
+        setChamberForm((prev) => ({
+          ...prev,
+          logoUrl: payload.chamber?.logoUrl ?? null,
+        }));
       }
+      router.refresh();
 
       setFeedback({
         variant: "success",
@@ -848,6 +873,7 @@ export function ChamberSettingsClient({
           isPartyLeader: newCouncilorForm.isPartyLeader,
           legislature: newCouncilorForm.legislature,
           biography: newCouncilorForm.biography.trim() || undefined,
+          photoUrl: newCouncilorForm.photoUrl?.trim() || null,
           votingPin: newCouncilorForm.votingPin.trim() || undefined,
         }),
       });
@@ -871,6 +897,7 @@ export function ChamberSettingsClient({
       }
 
       await refreshConfigSnapshot();
+      router.refresh();
       setNewCouncilorForm({
         userId: "",
         parliamentaryName: "",
@@ -879,6 +906,7 @@ export function ChamberSettingsClient({
         isPartyLeader: false,
         legislature: "2025-2028",
         biography: "",
+        photoUrl: null,
         votingPin: "",
       });
       setShowCreateCouncilor(false);
@@ -908,6 +936,7 @@ export function ChamberSettingsClient({
       isPartyLeader: councilor.isPartyLeader,
       legislature: councilor.legislature,
       biography: councilor.biography ?? "",
+      photoUrl: councilor.photoUrl ?? null,
       isActive: councilor.isActive,
       votingPin: "",
     });
@@ -936,6 +965,7 @@ export function ChamberSettingsClient({
             isPartyLeader: editCouncilorForm.isPartyLeader,
             legislature: editCouncilorForm.legislature,
             biography: editCouncilorForm.biography.trim() || null,
+            photoUrl: editCouncilorForm.photoUrl?.trim() || null,
             isActive: editCouncilorForm.isActive,
             votingPin: editCouncilorForm.votingPin.trim() || undefined,
           }),
@@ -963,6 +993,7 @@ export function ChamberSettingsClient({
       }
 
       await refreshConfigSnapshot();
+      router.refresh();
       setEditingCouncilor(null);
       setFeedback({
         variant: "success",
@@ -1205,6 +1236,23 @@ export function ChamberSettingsClient({
                       }
                     />
                   </div>
+                </div>
+
+                {/* Brasão Oficial da Câmara */}
+                <div className="rounded-2xl border border-line bg-surface-muted/30 p-4 sm:p-5">
+                  <FileUploadField
+                    category="chamber-logo"
+                    entityId={chamber.id}
+                    label="Brasão Oficial da Câmara"
+                    hint="Exibido no cabeçalho e rodapé do Portal, Painel TV do Plenário e documentos oficiais."
+                    previewVariant="logo"
+                    value={chamberForm.logoUrl}
+                    onChange={(url) => {
+                      setChamberForm((prev) => ({ ...prev, logoUrl: url }));
+                      setChamber((prev) => ({ ...prev, logoUrl: url }));
+                      router.refresh();
+                    }}
+                  />
                 </div>
 
                 {/* Bloco LGPD */}
@@ -2348,6 +2396,20 @@ export function ChamberSettingsClient({
                       />
                     </div>
 
+                    <FileUploadField
+                      category="councilor-photo"
+                      label="Foto Oficial do Vereador (opcional)"
+                      hint="Exibida no Portal da Transparência (PNTP 20.1), na página inicial e no Painel TV."
+                      previewVariant="avatar"
+                      value={newCouncilorForm.photoUrl}
+                      onChange={(url) =>
+                        setNewCouncilorForm((prev) => ({
+                          ...prev,
+                          photoUrl: url,
+                        }))
+                      }
+                    />
+
                     <div className="space-y-1.5">
                       <label
                         htmlFor="new-councilor-bio"
@@ -2420,11 +2482,30 @@ export function ChamberSettingsClient({
                   className="space-y-3 rounded-2xl border border-line bg-surface-elevated p-4 shadow-card"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="font-bold text-ink">{c.parliamentaryName}</p>
-                      <p className="break-all text-xs text-ink-muted">
-                        {c.user.name} • {c.user.email}
-                      </p>
+                    <div className="flex min-w-0 items-center gap-3">
+                      {c.photoUrl?.trim() ? (
+                        <Image
+                          src={c.photoUrl.trim()}
+                          alt={`Foto oficial de ${c.parliamentaryName}`}
+                          width={40}
+                          height={40}
+                          unoptimized
+                          className="h-10 w-10 shrink-0 rounded-full border border-line object-cover"
+                        />
+                      ) : (
+                        <div
+                          aria-hidden="true"
+                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-civic-900 text-xs font-extrabold text-white"
+                        >
+                          {getInitials(c.parliamentaryName)}
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <p className="font-bold text-ink">{c.parliamentaryName}</p>
+                        <p className="break-all text-xs text-ink-muted">
+                          {c.user.name} • {c.user.email}
+                        </p>
+                      </div>
                     </div>
                     <Badge variant={c.isActive ? "green" : "red"} dot>
                       {c.isActive ? "Ativo" : "Inativo"}
@@ -2482,13 +2563,32 @@ export function ChamberSettingsClient({
                   return (
                     <TableRow key={c.id}>
                       <TableCell>
-                        <div className="space-y-0.5">
-                          <p className="font-bold text-ink">
-                            {c.parliamentaryName}
-                          </p>
-                          <p className="break-all text-xs text-ink-muted">
-                            {c.user.name} ({c.user.email})
-                          </p>
+                        <div className="flex items-center gap-3">
+                          {c.photoUrl?.trim() ? (
+                            <Image
+                              src={c.photoUrl.trim()}
+                              alt={`Foto oficial de ${c.parliamentaryName}`}
+                              width={40}
+                              height={40}
+                              unoptimized
+                              className="h-10 w-10 shrink-0 rounded-full border border-line object-cover"
+                            />
+                          ) : (
+                            <div
+                              aria-hidden="true"
+                              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-civic-900 text-xs font-extrabold text-white"
+                            >
+                              {getInitials(c.parliamentaryName)}
+                            </div>
+                          )}
+                          <div className="space-y-0.5">
+                            <p className="font-bold text-ink">
+                              {c.parliamentaryName}
+                            </p>
+                            <p className="break-all text-xs text-ink-muted">
+                              {c.user.name} ({c.user.email})
+                            </p>
+                          </div>
                         </div>
                       </TableCell>
                       <TableCell>
@@ -2786,6 +2886,23 @@ export function ChamberSettingsClient({
                   }
                 />
               </div>
+
+              <FileUploadField
+                category="councilor-photo"
+                entityId={editingCouncilor.id}
+                label="Foto Oficial do Vereador"
+                hint="Exibida no Portal da Transparência (PNTP 20.1), na página inicial e no Painel TV."
+                previewVariant="avatar"
+                value={editCouncilorForm.photoUrl}
+                onChange={(url) => {
+                  setEditCouncilorForm((prev) => ({ ...prev, photoUrl: url }));
+                  setCouncilors((prev) =>
+                    prev.map((c) =>
+                      c.id === editingCouncilor.id ? { ...c, photoUrl: url } : c
+                    )
+                  );
+                }}
+              />
 
               <Input
                 label="Redefinir PIN de Votação (4 a 8 dígitos, opcional)"

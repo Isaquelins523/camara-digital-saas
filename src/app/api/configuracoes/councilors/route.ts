@@ -4,6 +4,7 @@ import { z } from "zod";
 import { requireApiChamberContext } from "@/lib/api-auth";
 import { hashPassword } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { isSafeUploadOrHttpUrl } from "@/lib/rbac";
 import { extractClientIp } from "@/lib/tenant";
 
 export const dynamic = "force-dynamic";
@@ -26,6 +27,16 @@ const optionalNullableString = (max: number) =>
     return val;
   }, z.string().max(max).nullable().optional());
 
+const optionalNullableSafeUrl = z.preprocess((val) => {
+  if (val === undefined) return undefined;
+  if (val === null) return null;
+  if (typeof val === "string") {
+    const trimmed = val.trim();
+    return trimmed === "" ? null : trimmed;
+  }
+  return val;
+}, z.string().max(500).refine(isSafeUploadOrHttpUrl, "Informe uma URL de foto válida (/api/uploads/... ou http(s)://...).").nullable().optional());
+
 const createCouncilorSchema = z.object({
   userId: z.string().trim().min(1, "Selecione o usuário a ser vinculado."),
   parliamentaryName: z
@@ -46,6 +57,7 @@ const createCouncilorSchema = z.object({
   isPartyLeader: z.boolean().default(false),
   legislature: z.string().trim().min(4).max(20).default("2025-2028"),
   biography: optionalNullableString(4000),
+  photoUrl: optionalNullableSafeUrl,
   votingPin: z.string().nullable().optional(),
 });
 
@@ -227,6 +239,7 @@ export async function POST(request: NextRequest) {
           isPartyLeader: data.isPartyLeader,
           legislature: data.legislature,
           biography: data.biography ?? null,
+          photoUrl: data.photoUrl ?? null,
           mandateStart: mandateDates.mandateStart,
           mandateEnd: mandateDates.mandateEnd,
           isActive: true,

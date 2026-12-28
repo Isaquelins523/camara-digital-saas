@@ -1,5 +1,6 @@
 import React from "react";
 import { notFound } from "next/navigation";
+import { ExternalLink, FileText } from "lucide-react";
 import { getCurrentChamber } from "@/lib/tenant";
 import { formatDateBR } from "@/lib/format";
 import { labelPtBr, labelRegimeShort } from "@/lib/labels";
@@ -100,6 +101,20 @@ export default async function ProjetosPage({
                 <TableCell className="text-xs font-semibold">{p.authorName}</TableCell>
                 <TableCell className="text-xs">
                   <p className="text-ink">{p.summary}</p>
+                  {p.attachmentUrl?.trim() && (
+                    <div className="mt-2">
+                      <a
+                        href={p.attachmentUrl.trim()}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-civic-200 bg-civic-50 px-3 py-1.5 text-xs font-semibold text-civic-900 transition-colors hover:bg-civic-100"
+                      >
+                        <FileText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>Abrir PDF Oficial</span>
+                        <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      </a>
+                    </div>
+                  )}
                   {p.committeeReviews.length > 0 && (
                     <div className="mt-1.5 flex flex-wrap gap-1">
                       {p.committeeReviews.map((rev) => (

@@ -4,7 +4,9 @@ import { z } from "zod";
 import { requireApiChamberContext } from "@/lib/api-auth";
 import { hashPassword } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { isSafeUploadOrHttpUrl } from "@/lib/rbac";
 import { extractClientIp } from "@/lib/tenant";
+import { deleteLocalUploadIfOwned, parseLocalUploadUrl } from "@/lib/uploads";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +27,16 @@ const optionalNullableString = (max: number) =>
     }
     return val;
   }, z.string().max(max).nullable().optional());
+
+const optionalNullableSafeUrl = z.preprocess((val) => {
+  if (val === undefined) return undefined;
+  if (val === null) return null;
+  if (typeof val === "string") {
+    const trimmed = val.trim();
+    return trimmed === "" ? null : trimmed;
+  }
+  return val;
+}, z.string().max(500).refine(isSafeUploadOrHttpUrl, "Informe uma URL de foto válida (/api/uploads/... ou http(s)://...).").nullable().optional());
 
 const updateCouncilorSchema = z.object({
   parliamentaryName: z
@@ -47,6 +59,7 @@ const updateCouncilorSchema = z.object({
   isPartyLeader: z.boolean().optional(),
   legislature: z.string().trim().min(4).max(20).optional(),
   biography: optionalNullableString(4000),
+  photoUrl: optionalNullableSafeUrl,
   isActive: z.boolean().optional(),
   votingPin: z.string().nullable().optional(),
 });
@@ -149,6 +162,7 @@ export async function PATCH(
       updateData.isPartyLeader = data.isPartyLeader;
     }
     if (data.biography !== undefined) updateData.biography = data.biography;
+    if (data.photoUrl !== undefined) updateData.photoUrl = data.photoUrl;
     if (data.isActive !== undefined) updateData.isActive = data.isActive;
 
     if (data.legislature !== undefined) {
@@ -255,6 +269,19 @@ export async function PATCH(
 
       return updated;
     });
+
+    if (
+      data.photoUrl !== undefined &&
+      existing.photoUrl &&
+      existing.photoUrl !== councilor.photoUrl
+    ) {
+      const parsedOldPhoto = parseLocalUploadUrl(existing.photoUrl, ctx.chamberId);
+      if (parsedOldPhoto?.category === "councilor-photo") {
+        await deleteLocalUploadIfOwned(existing.photoUrl, ctx.chamberId).catch(
+          () => undefined
+        );
+      }
+    }
 
     return NextResponse.json({ councilor }, { status: 200 });
   } catch (error) {

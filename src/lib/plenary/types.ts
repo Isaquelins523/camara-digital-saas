@@ -32,6 +32,7 @@ export interface TribuneStateSnapshot {
   speakerId: string | null;
   speakerName: string | null;
   speakerParty: string | null;
+  speakerPhotoUrl: string | null;
   isPartyLeader: boolean;
   speechType: string | null;
   leaderBonusApplied: boolean;
@@ -75,6 +76,7 @@ export interface TvCouncilorSlot {
   councilorId: string;
   parliamentaryName: string;
   party: string;
+  photoUrl: string | null;
   boardRole: BoardRole;
   isPartyLeader: boolean;
   attendanceStatus: AttendanceStatus;
@@ -137,6 +139,7 @@ export interface PublicTvSnapshot {
     officialName: string;
     municipality: string;
     state: string;
+    logoUrl: string | null;
     youtubeChannelUrl: string | null;
   };
   config: {

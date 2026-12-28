@@ -40,6 +40,9 @@ services:
       DEFAULT_CHAMBER_SLUG: ${DEFAULT_CHAMBER_SLUG:-angical-pi}
       APP_BASE_DOMAIN: ${APP_BASE_DOMAIN:-camara.fibran1.tech}
       NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-https://camara.fibran1.tech}
+      UPLOADS_DIR: /app/uploads
+    volumes:
+      - camara_uploads_prod:/app/uploads
     networks:
       - camara_internal
       - caddy_shared
@@ -67,6 +70,8 @@ services:
 
 volumes:
   camara_pg_prod_data:
+  camara_uploads_prod:
+    name: camara_uploads_prod
 
 networks:
   camara_internal:

@@ -348,6 +348,78 @@ export function canAccessPath(role: AppUserRole, pathname: string): boolean {
   return required.includes(role);
 }
 
+export const UPLOAD_CATEGORY_PERMISSIONS = {
+  "chamber-logo": ["chamber:manage", "users:manage"],
+  "councilor-photo": ["chamber:manage", "users:manage"],
+  "proposition-pdf": [
+    "legislative:protocol",
+    "legislative:triage",
+    "legislative:agenda_manage",
+    "plenary:minutes_finalize",
+  ],
+  "minutes-pdf": [
+    "legislative:protocol",
+    "legislative:triage",
+    "legislative:agenda_manage",
+    "plenary:minutes_finalize",
+  ],
+  "opinion-pdf": [
+    "legislative:protocol",
+    "legislative:triage",
+    "legislative:agenda_manage",
+    "plenary:minutes_finalize",
+  ],
+  "act-pdf": [
+    "legislative:protocol",
+    "legislative:triage",
+    "legislative:agenda_manage",
+    "plenary:minutes_finalize",
+  ],
+  "procurement-pdf": ["transparency:manage"],
+  "contract-pdf": ["transparency:manage"],
+  "fiscal-pdf": ["transparency:manage"],
+  "fuel-receipt": ["fleet:manage"],
+} as const satisfies Record<string, readonly Permission[]>;
+
+export type UploadCategoryKey = keyof typeof UPLOAD_CATEGORY_PERMISSIONS;
+
+export function canUploadCategory(role: AppUserRole, category: string): boolean {
+  const requiredPermissions =
+    UPLOAD_CATEGORY_PERMISSIONS[category as UploadCategoryKey];
+  if (!requiredPermissions) return false;
+  return requiredPermissions.some((permission) => hasPermission(role, permission));
+}
+
+const SAFE_LOCAL_UPLOAD_URL_REGEX =
+  /^\/api\/uploads\/[a-zA-Z0-9_-]{1,64}\/(chamber-logo|councilor-photo|proposition-pdf|minutes-pdf|opinion-pdf|act-pdf|procurement-pdf|contract-pdf|fiscal-pdf|fuel-receipt)\/[a-zA-Z0-9_-]+\.(png|jpg|jpeg|webp|pdf)$/;
+
+/**
+ * Valida se a URL é um caminho local seguro (`/api/uploads/<chamberId>/<category>/<safeFilename>`)
+ * ou uma URL HTTP/HTTPS externa válida, rejeitando esquemas perigosos (`javascript:`, `data:`, etc.)
+ * e tentativas de path traversal.
+ */
+export function isSafeUploadOrHttpUrl(val: string): boolean {
+  if (typeof val !== "string") return false;
+  const trimmed = val.trim();
+  if (!trimmed || trimmed.length > 500) return false;
+  if (trimmed.includes("\\") || trimmed.includes("\0")) return false;
+
+  if (SAFE_LOCAL_UPLOAD_URL_REGEX.test(trimmed)) {
+    return true;
+  }
+
+  if (trimmed.startsWith("/")) {
+    return false;
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 export function getRoleLabel(role: AppUserRole): string {
   return ROLE_LABELS[role] ?? role;
 }

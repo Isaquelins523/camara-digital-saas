@@ -11,7 +11,7 @@ import { createAuditLog } from "@/lib/audit";
 import type { ExportColumn } from "@/lib/export";
 import { formatCurrencyBRL, formatDateBR, formatDateTimeBR, maskCpf, normalizeSearchText } from "@/lib/format";
 import { assertChamberId, prisma } from "@/lib/prisma";
-import { hasPermission } from "@/lib/rbac";
+import { hasPermission, isSafeUploadOrHttpUrl } from "@/lib/rbac";
 
 export const VEHICLE_STATUS_LABELS: Record<VehicleStatus, string> = {
   ACTIVE: "Ativo",
@@ -103,7 +103,26 @@ export const createFuelLogSchema = z.object({
   unitPrice: z.coerce.number().positive("Valor unitário deve ser maior que zero."),
   odometerKm: z.coerce.number().int().positive("Hodômetro deve ser positivo."),
   invoiceNumber: z.string().trim().max(80).optional().nullable(),
-  odometerPhotoUrl: z.string().trim().max(300).optional().nullable(),
+  odometerPhotoUrl: z.preprocess(
+    (val) => {
+      if (val === undefined) return undefined;
+      if (val === null) return null;
+      if (typeof val === "string") {
+        const trimmed = val.trim();
+        return trimmed === "" ? null : trimmed;
+      }
+      return val;
+    },
+    z
+      .string()
+      .max(500)
+      .refine(
+        isSafeUploadOrHttpUrl,
+        "Informe uma URL segura (/api/uploads/... ou http(s)://...) para o comprovante."
+      )
+      .nullable()
+      .optional()
+  ),
   fueledAt: z.coerce.date().optional(),
 });
 

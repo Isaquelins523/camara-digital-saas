@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Award, ChevronLeft, ChevronRight, Users } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
@@ -13,6 +14,7 @@ export interface HomeCouncilorItem {
   boardRole: string;
   isPartyLeader: boolean;
   biography: string | null;
+  photoUrl?: string | null;
   committees: { code: string; name: string }[];
 }
 
@@ -146,19 +148,40 @@ export function CouncilorsCarousel({
             >
               <div>
                 <div className="flex items-start justify-between gap-3">
-                  {/* Avatar tipográfico com anel institucional */}
-                  <div
-                    className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-base font-extrabold tracking-tight shadow-sm ring-2 ring-offset-2 ${
-                      isPresident
-                        ? "bg-gradient-to-br from-amber-500 to-amber-700 text-white ring-amber-400"
-                        : isBoard
-                          ? "bg-gradient-to-br from-sky-600 to-civic-900 text-white ring-sky-400"
-                          : "bg-gradient-to-br from-civic-800 to-civic-950 text-white ring-civic-200"
-                    }`}
-                    aria-hidden="true"
-                  >
-                    {getInitials(v.parliamentaryName)}
-                  </div>
+                  {/* Foto oficial do vereador ou avatar tipográfico com anel institucional */}
+                  {v.photoUrl?.trim() ? (
+                    <div
+                      className={`h-14 w-14 shrink-0 overflow-hidden rounded-2xl shadow-sm ring-2 ring-offset-2 ${
+                        isPresident
+                          ? "ring-amber-400"
+                          : isBoard
+                            ? "ring-sky-400"
+                            : "ring-civic-200"
+                      }`}
+                    >
+                      <Image
+                        src={v.photoUrl.trim()}
+                        alt={`Foto oficial de ${v.parliamentaryName}`}
+                        width={56}
+                        height={56}
+                        unoptimized
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                  ) : (
+                    <div
+                      className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-base font-extrabold tracking-tight shadow-sm ring-2 ring-offset-2 ${
+                        isPresident
+                          ? "bg-gradient-to-br from-amber-500 to-amber-700 text-white ring-amber-400"
+                          : isBoard
+                            ? "bg-gradient-to-br from-sky-600 to-civic-900 text-white ring-sky-400"
+                            : "bg-gradient-to-br from-civic-800 to-civic-950 text-white ring-civic-200"
+                      }`}
+                      aria-hidden="true"
+                    >
+                      {getInitials(v.parliamentaryName)}
+                    </div>
+                  )}
 
                   <Badge variant="slate" className="font-bold">
                     {v.party}

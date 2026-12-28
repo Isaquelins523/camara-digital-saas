@@ -1,8 +1,10 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import {
   AlertTriangle,
+  Building2,
   CheckCircle2,
   Clock,
   Gavel,
@@ -36,6 +38,14 @@ function formatMmSs(totalSeconds: number): string {
   const mins = Math.floor(safe / 60);
   const secs = safe % 60;
   return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+}
+
+function getInitials(name: string): string {
+  const cleaned = name.replace(/^Ver\.?\s+/i, "").trim();
+  const parts = cleaned.split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "VP";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
 export function PainelTvView({
@@ -214,29 +224,51 @@ export function PainelTvView({
     <div className="overflow-hidden rounded-3xl border border-slate-800/90 bg-gradient-to-br from-[#06101f] via-[#0a1b33] to-slate-950 p-4 text-slate-50 shadow-2xl sm:p-6">
       {/* Faixa Superior Broadcast: Identificação + Fase + Quórum + Som + SSE */}
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/30 bg-sky-500/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-sky-200">
-              <Radio className="h-3.5 w-3.5" aria-hidden="true" />
-              Painel Eletrônico do Plenário
-            </span>
-            {session && (
-              <span className="rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3 py-1 text-[11px] font-bold text-emerald-200">
-                {SESSION_STATUS_LABELS[session.status]} • {SESSION_PHASE_LABELS[session.currentPhase]}
+        <div className="flex min-w-0 items-center gap-3.5">
+          {snapshot.chamber.logoUrl?.trim() ? (
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/20 bg-white p-1.5 shadow-sm sm:h-16 sm:w-16">
+              <Image
+                src={snapshot.chamber.logoUrl.trim()}
+                alt={`Brasão oficial de ${snapshot.chamber.name}`}
+                width={64}
+                height={64}
+                unoptimized
+                className="h-full w-full object-contain"
+              />
+            </div>
+          ) : (
+            <div
+              aria-hidden="true"
+              className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-white/10 text-sky-200 sm:h-16 sm:w-16"
+            >
+              <Building2 className="h-7 w-7" />
+            </div>
+          )}
+
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/30 bg-sky-500/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-sky-200">
+                <Radio className="h-3.5 w-3.5" aria-hidden="true" />
+                Painel Eletrônico do Plenário
               </span>
-            )}
-            {session && (
-              <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-slate-300">
-                Tela: {TV_MODE_LABELS[session.tvMode]}
-              </span>
-            )}
+              {session && (
+                <span className="rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3 py-1 text-[11px] font-bold text-emerald-200">
+                  {SESSION_STATUS_LABELS[session.status]} • {SESSION_PHASE_LABELS[session.currentPhase]}
+                </span>
+              )}
+              {session && (
+                <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-slate-300">
+                  Tela: {TV_MODE_LABELS[session.tvMode]}
+                </span>
+              )}
+            </div>
+            <h1 className="mt-2 text-xl font-extrabold tracking-tight text-white sm:text-2xl lg:text-3xl">
+              {snapshot.chamber.name}
+            </h1>
+            <p className="mt-0.5 text-xs font-medium text-slate-300 sm:text-sm">
+              {session ? session.title : "Nenhuma sessão legislativa ativa no momento"}
+            </p>
           </div>
-          <h1 className="mt-2 text-xl font-extrabold tracking-tight text-white sm:text-2xl lg:text-3xl">
-            {snapshot.chamber.name}
-          </h1>
-          <p className="mt-0.5 text-xs font-medium text-slate-300 sm:text-sm">
-            {session ? session.title : "Nenhuma sessão legislativa ativa no momento"}
-          </p>
         </div>
 
         {/* Status de Conexão + Alerta Sonoro + Quórum Resumido */}
@@ -338,67 +370,87 @@ export function PainelTvView({
           }`}
         >
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="min-w-0 flex-1 space-y-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <span
-                  className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-xs font-black uppercase tracking-widest ${
-                    isTribuneOvertime
-                      ? "animate-pulse bg-red-500 text-white"
+            <div className="flex min-w-0 flex-1 items-center gap-4">
+              {tribune.speakerPhotoUrl?.trim() ? (
+                <Image
+                  src={tribune.speakerPhotoUrl.trim()}
+                  alt={`Foto de ${tribune.speakerName ?? "orador"}`}
+                  width={80}
+                  height={80}
+                  unoptimized
+                  className="h-16 w-16 shrink-0 rounded-full border-2 border-white/35 object-cover shadow-lg sm:h-20 sm:w-20"
+                />
+              ) : (
+                <div
+                  aria-hidden="true"
+                  className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-2 border-white/25 bg-white/10 text-xl font-black text-white sm:h-20 sm:w-20"
+                >
+                  {getInitials(tribune.speakerName ?? "Orador")}
+                </div>
+              )}
+
+              <div className="min-w-0 flex-1 space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-xs font-black uppercase tracking-widest ${
+                      isTribuneOvertime
+                        ? "animate-pulse bg-red-500 text-white"
+                        : isTribuneRunningNow
+                          ? "bg-emerald-500 text-slate-950"
+                          : "bg-amber-400 text-slate-950"
+                    }`}
+                  >
+                    <span
+                      className={`h-2.5 w-2.5 rounded-full ${
+                        isTribuneOvertime
+                          ? "bg-white"
+                          : isTribuneRunningNow
+                            ? "animate-ping bg-slate-950"
+                            : "bg-slate-950"
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <Mic className="h-3.5 w-3.5" aria-hidden="true" />
+                    {isTribuneOvertime
+                      ? "TEMPO ESGOTADO"
                       : isTribuneRunningNow
-                        ? "bg-emerald-500 text-slate-950"
-                        : "bg-amber-400 text-slate-950"
+                        ? "NO MICROFONE AGORA"
+                        : "TRIBUNA PAUSADA"}
+                  </span>
+
+                  {tribune.speakerParty && (
+                    <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-white">
+                      {tribune.speakerParty}
+                    </span>
+                  )}
+
+                  {tribune.leaderBonusApplied && (
+                    <span className="rounded-full border border-amber-400/50 bg-amber-500/20 px-3 py-1 text-xs font-extrabold text-amber-200">
+                      Líder +1/3
+                    </span>
+                  )}
+
+                  {tribune.extraSeconds > 0 && (
+                    <span className="rounded-full border border-sky-400/50 bg-sky-500/20 px-3 py-1 text-xs font-extrabold text-sky-100 tabular-nums">
+                      Prorrogação +{formatMmSs(tribune.extraSeconds)}
+                    </span>
+                  )}
+                </div>
+
+                <h2
+                  className={`truncate font-black tracking-tight text-white ${
+                    isSpeakerSpotlightExpanded
+                      ? "text-3xl sm:text-4xl lg:text-5xl"
+                      : "text-2xl sm:text-3xl"
                   }`}
                 >
-                  <span
-                    className={`h-2.5 w-2.5 rounded-full ${
-                      isTribuneOvertime
-                        ? "bg-white"
-                        : isTribuneRunningNow
-                          ? "animate-ping bg-slate-950"
-                          : "bg-slate-950"
-                    }`}
-                    aria-hidden="true"
-                  />
-                  <Mic className="h-3.5 w-3.5" aria-hidden="true" />
-                  {isTribuneOvertime
-                    ? "TEMPO ESGOTADO"
-                    : isTribuneRunningNow
-                      ? "NO MICROFONE AGORA"
-                      : "TRIBUNA PAUSADA"}
-                </span>
+                  {tribune.speakerName}
+                </h2>
 
-                {tribune.speakerParty && (
-                  <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-white">
-                    {tribune.speakerParty}
-                  </span>
-                )}
-
-                {tribune.leaderBonusApplied && (
-                  <span className="rounded-full border border-amber-400/50 bg-amber-500/20 px-3 py-1 text-xs font-extrabold text-amber-200">
-                    Líder +1/3
-                  </span>
-                )}
-
-                {tribune.extraSeconds > 0 && (
-                  <span className="rounded-full border border-sky-400/50 bg-sky-500/20 px-3 py-1 text-xs font-extrabold text-sky-100 tabular-nums">
-                    Prorrogação +{formatMmSs(tribune.extraSeconds)}
-                  </span>
-                )}
+                <p className="text-sm font-semibold text-slate-200 sm:text-base">
+                  {tribune.speechType ?? "Pronunciamento na Tribuna"}
+                </p>
               </div>
-
-              <h2
-                className={`truncate font-black tracking-tight text-white ${
-                  isSpeakerSpotlightExpanded
-                    ? "text-3xl sm:text-4xl lg:text-5xl"
-                    : "text-2xl sm:text-3xl"
-                }`}
-              >
-                {tribune.speakerName}
-              </h2>
-
-              <p className="text-sm font-semibold text-slate-200 sm:text-base">
-                {tribune.speechType ?? "Pronunciamento na Tribuna"}
-              </p>
             </div>
 
             {/* Cronômetro Gigante MM:SS */}
@@ -717,15 +769,34 @@ export function PainelTvView({
                     className={`flex flex-col justify-between gap-2 rounded-xl border px-3 py-2.5 transition-all ${cardBorder}`}
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="truncate text-xs font-bold text-white">
-                          {c.parliamentaryName}
-                        </p>
-                        <p className="truncate text-[11px] text-slate-400">
-                          {c.party}
-                          {c.boardRole === "PRESIDENT" ? " • Pres." : ""}
-                          {c.isPartyLeader ? " • Líder" : ""}
-                        </p>
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        {c.photoUrl?.trim() ? (
+                          <Image
+                            src={c.photoUrl.trim()}
+                            alt={`Foto de ${c.parliamentaryName}`}
+                            width={36}
+                            height={36}
+                            unoptimized
+                            className="h-9 w-9 shrink-0 rounded-full border border-white/20 object-cover"
+                          />
+                        ) : (
+                          <div
+                            aria-hidden="true"
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/10 text-[11px] font-extrabold text-slate-200"
+                          >
+                            {getInitials(c.parliamentaryName)}
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-bold text-white">
+                            {c.parliamentaryName}
+                          </p>
+                          <p className="truncate text-[11px] text-slate-400">
+                            {c.party}
+                            {c.boardRole === "PRESIDENT" ? " • Pres." : ""}
+                            {c.isPartyLeader ? " • Líder" : ""}
+                          </p>
+                        </div>
                       </div>
                       <span
                         className={`shrink-0 rounded-lg px-2 py-0.5 text-[10px] font-black tracking-wide ${voteBadge}`}

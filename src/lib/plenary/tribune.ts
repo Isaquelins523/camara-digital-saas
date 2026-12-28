@@ -148,6 +148,7 @@ export function buildTribuneSnapshot(
       id: string;
       parliamentaryName: string;
       party: string;
+      photoUrl?: string | null;
       isPartyLeader: boolean;
     } | null;
   },
@@ -192,6 +193,7 @@ export function buildTribuneSnapshot(
     speakerId: session.tribuneSpeakerId,
     speakerName: session.tribuneSpeaker?.parliamentaryName ?? null,
     speakerParty: session.tribuneSpeaker?.party ?? null,
+    speakerPhotoUrl: session.tribuneSpeaker?.photoUrl ?? null,
     isPartyLeader: session.tribuneSpeaker?.isPartyLeader ?? false,
     speechType: session.tribuneSpeechType,
     leaderBonusApplied: session.tribuneLeaderBonusApplied,

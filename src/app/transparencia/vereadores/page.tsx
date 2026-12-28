@@ -1,4 +1,5 @@
 import React from "react";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { getCurrentChamber } from "@/lib/tenant";
 import { parseTransparencyFilters, queryVereadores } from "@/lib/pntp/queries";
@@ -62,34 +63,47 @@ export default async function VereadoresPage({
       />
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {rows.map((v) => (
-          <Card key={v.id}>
-            <CardContent className="flex items-start gap-3.5 pt-5">
-              {/* Avatar tipográfico sem elemento de imagem externa */}
-              <div
-                aria-hidden="true"
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-civic-900 text-sm font-extrabold text-white"
-              >
-                {getInitials(v.parliamentaryName)}
-              </div>
-              <div className="min-w-0 space-y-1.5">
-                <p className="font-bold text-civic-950">{v.parliamentaryName}</p>
-                <div className="flex flex-wrap gap-1.5">
-                  <Badge variant="navy">{v.party}</Badge>
-                  {v.boardRole !== "NONE" && <Badge variant="diamond">{labelPtBr(v.boardRole)}</Badge>}
-                  {v.isPartyLeader && <Badge variant="green">Líder</Badge>}
+        {rows.map((v) => {
+          const photoSrc = v.photoUrl?.trim() || null;
+          return (
+            <Card key={v.id}>
+              <CardContent className="flex items-start gap-3.5 pt-5">
+                {photoSrc ? (
+                  <Image
+                    src={photoSrc}
+                    alt={`Foto oficial de ${v.parliamentaryName}`}
+                    width={48}
+                    height={48}
+                    unoptimized
+                    className="h-12 w-12 shrink-0 rounded-full border border-line object-cover"
+                  />
+                ) : (
+                  <div
+                    aria-hidden="true"
+                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-civic-900 text-sm font-extrabold text-white"
+                  >
+                    {getInitials(v.parliamentaryName)}
+                  </div>
+                )}
+                <div className="min-w-0 space-y-1.5">
+                  <p className="font-bold text-civic-950">{v.parliamentaryName}</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    <Badge variant="navy">{v.party}</Badge>
+                    {v.boardRole !== "NONE" && <Badge variant="diamond">{labelPtBr(v.boardRole)}</Badge>}
+                    {v.isPartyLeader && <Badge variant="green">Líder</Badge>}
+                  </div>
+                  {v.biography && <p className="text-xs text-ink-muted">{v.biography}</p>}
+                  <p className="text-xs text-ink-muted">
+                    Comissões:{" "}
+                    {v.committeeMemberships.length > 0
+                      ? v.committeeMemberships.map((m) => m.committee.code).join(", ")
+                      : "Não integra comissões"}
+                  </p>
                 </div>
-                {v.biography && <p className="text-xs text-ink-muted">{v.biography}</p>}
-                <p className="text-xs text-ink-muted">
-                  Comissões:{" "}
-                  {v.committeeMemberships.length > 0
-                    ? v.committeeMemberships.map((m) => m.committee.code).join(", ")
-                    : "Não integra comissões"}
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
+              </CardContent>
+            </Card>
+          );
+        })}
       </div>
 
       <DataTable caption="Tabela estruturada dos vereadores em exercício (PNTP 20.1)">

@@ -63,6 +63,7 @@ export default async function RootLayout({
     address: "Endereço institucional não informado",
     phone: "Não informado",
     email: "Não informado",
+    logoUrl: null,
     dpoName: "Encarregado de Dados (LGPD)",
     dpoEmail: "Não informado",
     privacyPolicyUpdatedAt: null,

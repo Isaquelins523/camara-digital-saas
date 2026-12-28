@@ -1,11 +1,13 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import Image from "next/image";
 import {
   AlertTriangle,
   Car,
   CheckCircle2,
   Download,
+  ExternalLink,
   FileText,
   Fuel,
   Plus,
@@ -17,6 +19,7 @@ import { AlertBanner } from "@/components/ui/AlertBanner";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
+import { FileUploadField } from "@/components/ui/FileUploadField";
 import { Input } from "@/components/ui/Input";
 import {
   DataTable,
@@ -81,6 +84,7 @@ export interface SerializedFuelLog {
   calculatedKmPerLiter: number | null;
   fueledAt: string;
   hasAnomaly: boolean;
+  odometerPhotoUrl: string | null;
   vehicle: { id: string; plate: string; brand: string; model: string };
   driver: { id: string; name: string; cnhNumber: string };
   contract: { id: string; contractNumber: string; supplierName: string } | null;
@@ -174,6 +178,7 @@ export function CombustivelDashboard({
     unitPrice: "6.25",
     odometerKm: "",
     invoiceNumber: "",
+    odometerPhotoUrl: null as string | null,
   });
 
   // Form Novo Veículo
@@ -285,6 +290,7 @@ export function CombustivelDashboard({
           unitPrice: Number(fuelForm.unitPrice),
           odometerKm: Number(fuelForm.odometerKm),
           invoiceNumber: fuelForm.invoiceNumber || null,
+          odometerPhotoUrl: fuelForm.odometerPhotoUrl?.trim() || null,
         }),
       });
       const data = await res.json();
@@ -311,7 +317,13 @@ export function CombustivelDashboard({
           data.fuelLog.calculatedKmPerLiter ?? "—"
         } km/L.`,
       });
-      setFuelForm((p) => ({ ...p, liters: "", odometerKm: "", invoiceNumber: "" }));
+      setFuelForm((p) => ({
+        ...p,
+        liters: "",
+        odometerKm: "",
+        invoiceNumber: "",
+        odometerPhotoUrl: null,
+      }));
       await refreshAll();
     } finally {
       setBusy(false);
@@ -778,6 +790,20 @@ export function CombustivelDashboard({
                     </span>
                   </div>
 
+                  <div className="sm:col-span-2">
+                    <FileUploadField
+                      category="fuel-receipt"
+                      label="Foto do Hodômetro / Cupom Fiscal (opcional)"
+                      hint="Acesso restrito a gestores de frota autenticados nesta Câmara (LGPD)."
+                      previewVariant="document"
+                      disabled={busy}
+                      value={fuelForm.odometerPhotoUrl}
+                      onChange={(url) =>
+                        setFuelForm((p) => ({ ...p, odometerPhotoUrl: url }))
+                      }
+                    />
+                  </div>
+
                   <div className="sm:col-span-2 flex justify-end">
                     <Button type="submit" variant="primary" disabled={busy}>
                       <Fuel className="h-4 w-4" aria-hidden="true" />
@@ -846,61 +872,104 @@ export function CombustivelDashboard({
                 <TableHeaderCell>Posto / Contrato</TableHeaderCell>
                 <TableHeaderCell>Litros / Valor</TableHeaderCell>
                 <TableHeaderCell>Hodômetro / km/L</TableHeaderCell>
+                <TableHeaderCell>Comprovante</TableHeaderCell>
                 <TableHeaderCell>Auditoria</TableHeaderCell>
               </TableRow>
             </TableHead>
             <TableBody>
-              {logs.map((log) => (
-                <TableRow key={log.id}>
-                  <TableCell>
-                    <p className="font-mono text-xs font-bold text-civic-950">
-                      {log.requisitionNumber}
-                    </p>
-                    <p className="text-xs text-ink-muted">{formatDateTimeBR(log.fueledAt)}</p>
-                  </TableCell>
-                  <TableCell>
-                    <p className="text-xs font-bold text-ink">
-                      {log.vehicle.plate} • {log.vehicle.model}
-                    </p>
-                    <p className="text-xs text-ink-muted">{log.driver.name}</p>
-                  </TableCell>
-                  <TableCell>
-                    <p className="text-xs font-medium text-ink">{log.stationName}</p>
-                    <p className="text-xs text-ink-muted">
-                      {log.contract?.contractNumber ?? "Sem contrato vinculado"}
-                    </p>
-                  </TableCell>
-                  <TableCell>
-                    <p className="text-xs font-bold text-ink">
-                      {log.liters.toFixed(2)} L ({FUEL_TYPE_LABELS[log.fuelType]})
-                    </p>
-                    <p className="text-xs text-legislative-800">
-                      {formatCurrencyBRL(log.totalValue)}
-                    </p>
-                  </TableCell>
-                  <TableCell>
-                    <p className="text-xs font-medium text-ink">
-                      {log.odometerKm} km{" "}
-                      {log.distanceKm !== null ? `(+${log.distanceKm} km)` : ""}
-                    </p>
-                    <p className="text-xs font-semibold text-ink-muted">
-                      {log.calculatedKmPerLiter !== null
-                        ? `${log.calculatedKmPerLiter.toFixed(2)} km/L`
-                        : "—"}
-                    </p>
-                  </TableCell>
-                  <TableCell>
-                    {log.hasAnomaly ? (
-                      <Badge variant="red">Anomalia Detectada</Badge>
-                    ) : (
-                      <Badge variant="green">Regular</Badge>
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))}
+              {logs.map((log) => {
+                const receiptSrc = log.odometerPhotoUrl?.trim() || null;
+                const receiptIsPdf = receiptSrc
+                  ? receiptSrc.split("?")[0]?.toLowerCase().endsWith(".pdf")
+                  : false;
+                return (
+                  <TableRow key={log.id}>
+                    <TableCell>
+                      <p className="font-mono text-xs font-bold text-civic-950">
+                        {log.requisitionNumber}
+                      </p>
+                      <p className="text-xs text-ink-muted">{formatDateTimeBR(log.fueledAt)}</p>
+                    </TableCell>
+                    <TableCell>
+                      <p className="text-xs font-bold text-ink">
+                        {log.vehicle.plate} • {log.vehicle.model}
+                      </p>
+                      <p className="text-xs text-ink-muted">{log.driver.name}</p>
+                    </TableCell>
+                    <TableCell>
+                      <p className="text-xs font-medium text-ink">{log.stationName}</p>
+                      <p className="text-xs text-ink-muted">
+                        {log.contract?.contractNumber ?? "Sem contrato vinculado"}
+                      </p>
+                    </TableCell>
+                    <TableCell>
+                      <p className="text-xs font-bold text-ink">
+                        {log.liters.toFixed(2)} L ({FUEL_TYPE_LABELS[log.fuelType]})
+                      </p>
+                      <p className="text-xs text-legislative-800">
+                        {formatCurrencyBRL(log.totalValue)}
+                      </p>
+                    </TableCell>
+                    <TableCell>
+                      <p className="text-xs font-medium text-ink">
+                        {log.odometerKm} km{" "}
+                        {log.distanceKm !== null ? `(+${log.distanceKm} km)` : ""}
+                      </p>
+                      <p className="text-xs font-semibold text-ink-muted">
+                        {log.calculatedKmPerLiter !== null
+                          ? `${log.calculatedKmPerLiter.toFixed(2)} km/L`
+                          : "—"}
+                      </p>
+                    </TableCell>
+                    <TableCell>
+                      {receiptSrc ? (
+                        receiptIsPdf ? (
+                          <a
+                            href={receiptSrc}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 rounded-lg border border-civic-200 bg-civic-50 px-2.5 py-1 text-xs font-semibold text-civic-900 hover:bg-civic-100"
+                          >
+                            <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Abrir PDF</span>
+                            <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                          </a>
+                        ) : (
+                          <a
+                            href={receiptSrc}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-2 rounded-lg border border-line bg-surface-elevated p-1 pr-2.5 text-xs font-semibold text-civic-900 hover:bg-surface-muted"
+                          >
+                            <Image
+                              src={receiptSrc}
+                              alt={`Comprovante do abastecimento ${log.requisitionNumber}`}
+                              width={32}
+                              height={32}
+                              unoptimized
+                              className="h-8 w-8 rounded object-cover"
+                            />
+                            <span>Ver foto</span>
+                            <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                          </a>
+                        )
+                      ) : (
+                        <span className="text-xs text-ink-muted">—</span>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      {log.hasAnomaly ? (
+                        <Badge variant="red">Anomalia Detectada</Badge>
+                      ) : (
+                        <Badge variant="green">Regular</Badge>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
               {logs.length === 0 && (
                 <TableRow>
-                  <td colSpan={6} className="px-4 py-8 text-center text-ink-muted">
+                  <td colSpan={7} className="px-4 py-8 text-center text-ink-muted">
                     Nenhum abastecimento registrado até o momento.
                   </td>
                 </TableRow>

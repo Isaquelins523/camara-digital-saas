@@ -128,6 +128,7 @@ export default async function CombustivelPage() {
     calculatedKmPerLiter: l.calculatedKmPerLiter,
     fueledAt: l.fueledAt.toISOString(),
     hasAnomaly: l.hasAnomaly,
+    odometerPhotoUrl: l.odometerPhotoUrl,
     vehicle: l.vehicle,
     driver: l.driver,
     contract: l.contract,

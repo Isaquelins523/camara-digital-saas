@@ -63,6 +63,7 @@ export default async function HomePage() {
         boardRole: true,
         isPartyLeader: true,
         biography: true,
+        photoUrl: true,
         committeeMemberships: {
           where: { isActive: true },
           select: {
@@ -120,6 +121,7 @@ export default async function HomePage() {
       boardRole: c.boardRole,
       isPartyLeader: c.isPartyLeader,
       biography: c.biography,
+      photoUrl: c.photoUrl,
       committees: c.committeeMemberships.map((m) => ({
         code: m.committee.code,
         name: m.committee.name,

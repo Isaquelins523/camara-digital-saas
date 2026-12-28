@@ -16,9 +16,13 @@ dist/
 # Tests & Local Debug
 tests/
 coverage/
+/uploads/
 *.log
 npm-debug.log*
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
+.agents/
+.taste-skill/
+skills-lock.json
