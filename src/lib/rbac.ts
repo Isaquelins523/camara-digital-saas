@@ -297,6 +297,22 @@ export const PROTECTED_ROUTE_ROLES: Array<{
     roles: ["SUPER_ADMIN", "CHAMBER_ADMIN", "INTERNAL_CONTROL", "ASSET_FLEET_MANAGER"],
   },
   {
+    prefix: "/dashboard/admin",
+    roles: ["SUPER_ADMIN"],
+  },
+  {
+    prefix: "/api/admin",
+    roles: ["SUPER_ADMIN"],
+  },
+  {
+    prefix: "/dashboard/configuracoes",
+    roles: ["SUPER_ADMIN", "CHAMBER_ADMIN"],
+  },
+  {
+    prefix: "/api/configuracoes",
+    roles: ["SUPER_ADMIN", "CHAMBER_ADMIN"],
+  },
+  {
     prefix: "/dashboard",
     roles: [
       "SUPER_ADMIN",
