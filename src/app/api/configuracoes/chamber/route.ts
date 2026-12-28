@@ -4,7 +4,7 @@ import { z } from "zod";
 import { requireApiChamberContext } from "@/lib/api-auth";
 import { createAuditLog } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";
-import { isSafeUploadOrHttpUrl } from "@/lib/rbac";
+import { isSafeHttpUrl, isSafeUploadOrHttpUrl } from "@/lib/rbac";
 import { extractClientIp } from "@/lib/tenant";
 import { deleteLocalUploadIfOwned, parseLocalUploadUrl } from "@/lib/uploads";
 
@@ -31,7 +31,7 @@ const optionalNullableUrl = z.preprocess((val) => {
     return trimmed === "" ? null : trimmed;
   }
   return val;
-}, z.string().url("Informe uma URL válida (iniciando com http:// ou https://).").max(500).nullable().optional());
+}, z.string().max(500).refine(isSafeHttpUrl, "Informe uma URL válida (iniciando com http:// ou https://).").nullable().optional());
 
 const optionalNullableSafeUrl = z.preprocess((val) => {
   if (val === undefined) return undefined;

@@ -740,7 +740,7 @@ describe("Milestone 3 — Transparência PNTP 2026 & Motor de Alertas (PostgreSQ
     );
     expect(resCreateEsic.status).toBe(201);
     const esicCreated = await resCreateEsic.json();
-    expect(esicCreated.request.protocolNumber).toMatch(/^ESIC-\d{4}-0001$/);
+    expect(esicCreated.request.protocolNumber).toMatch(/^ESIC-\d{4}-0001-[0-9A-F]{6}$/);
     expect(esicCreated.request.requesterCpfMasked).toBe("***.456.789-**");
 
     // 2) Envio público anônimo na Ouvidoria
@@ -758,7 +758,7 @@ describe("Milestone 3 — Transparência PNTP 2026 & Motor de Alertas (PostgreSQ
     );
     expect(resCreateOuv.status).toBe(201);
     const ouvCreated = await resCreateOuv.json();
-    expect(ouvCreated.manifestation.protocolNumber).toMatch(/^OUV-\d{4}-0001$/);
+    expect(ouvCreated.manifestation.protocolNumber).toMatch(/^OUV-\d{4}-0001-[0-9A-F]{6}$/);
 
     // 3) Consulta sem protocolo NÃO expõe lista de cidadãos/PII
     const resEsicStats = await getEsicRoute(

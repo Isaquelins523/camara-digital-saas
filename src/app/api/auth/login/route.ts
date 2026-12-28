@@ -9,12 +9,16 @@ import {
 } from "@/lib/auth";
 import { createAuditLog } from "@/lib/audit";
 import { getDefaultHomeForRole } from "@/lib/rbac";
+import { checkRateLimit } from "@/lib/rate-limit";
 import {
   extractClientIp,
   extractRequestHostHeader,
   resolveChamberForRequest,
   resolveTenantFromHost,
 } from "@/lib/tenant";
+
+const DUMMY_BCRYPT_HASH =
+  "$2b$10$2Rk/lgoIQXiEztDo7rAp7.mkMVOpod0ByyHetY.eGij.RtyaVUnPi";
 
 const loginSchema = z.object({
   email: z.string().email("Informe um e-mail válido."),
@@ -24,6 +28,25 @@ const loginSchema = z.object({
 
 export async function POST(request: NextRequest) {
   try {
+    const ipAddress = extractClientIp(request.headers);
+    const ipLimit = checkRateLimit({
+      key: `auth:login:ip:${ipAddress}`,
+      limit: 15,
+      windowMs: 15 * 60 * 1000,
+    });
+    if (!ipLimit.allowed) {
+      return NextResponse.json(
+        {
+          error:
+            "Muitas tentativas de login. Aguarde alguns minutos e tente novamente.",
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(ipLimit.retryAfterSeconds) },
+        }
+      );
+    }
+
     const body = await request.json().catch(() => null);
     const parsed = loginSchema.safeParse(body);
 
@@ -59,6 +82,24 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const accountLimit = checkRateLimit({
+      key: `auth:login:account:${chamber.id}:${email}`,
+      limit: 8,
+      windowMs: 15 * 60 * 1000,
+    });
+    if (!accountLimit.allowed) {
+      return NextResponse.json(
+        {
+          error:
+            "Muitas tentativas para este usuário. Aguarde alguns minutos e tente novamente.",
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(accountLimit.retryAfterSeconds) },
+        }
+      );
+    }
+
     const user = await prisma.user.findUnique({
       where: {
         chamberId_email: {
@@ -72,6 +113,7 @@ export async function POST(request: NextRequest) {
     });
 
     if (!user || !user.isActive) {
+      await verifyPassword(parsed.data.password, DUMMY_BCRYPT_HASH);
       return NextResponse.json({ error: "E-mail ou senha incorretos." }, { status: 401 });
     }
 
@@ -80,7 +122,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "E-mail ou senha incorretos." }, { status: 401 });
     }
 
-    const ipAddress = extractClientIp(request.headers);
     const userAgent = request.headers.get("user-agent") || undefined;
 
     await prisma.user.update({

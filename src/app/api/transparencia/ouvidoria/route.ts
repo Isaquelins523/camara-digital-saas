@@ -1,18 +1,40 @@
+import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { getCurrentChamber } from "@/lib/tenant";
+import { extractClientIp, getCurrentChamber } from "@/lib/tenant";
 import { markPntpCriteriaUpdated } from "@/lib/pntp-sync";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
 const createOmbudsmanSchema = z.object({
   type: z.enum(["RECLAMACAO", "SUGESTAO", "ELOGIO", "DENUNCIA", "SOLICITACAO"]),
   isAnonymous: z.boolean().default(false),
-  citizenName: z.string().trim().optional().nullable(),
-  citizenEmail: z.string().trim().email("E-mail inválido.").optional().nullable().or(z.literal("")),
-  subject: z.string().trim().min(5, "Informe o assunto (mín. 5 caracteres)."),
-  description: z.string().trim().min(10, "Descreva a manifestação (mín. 10 caracteres)."),
+  citizenName: z
+    .string()
+    .trim()
+    .max(150, "O nome deve ter no máximo 150 caracteres.")
+    .optional()
+    .nullable(),
+  citizenEmail: z
+    .string()
+    .trim()
+    .max(200, "O e-mail deve ter no máximo 200 caracteres.")
+    .email("E-mail inválido.")
+    .optional()
+    .nullable()
+    .or(z.literal("")),
+  subject: z
+    .string()
+    .trim()
+    .min(5, "Informe o assunto (mín. 5 caracteres).")
+    .max(200, "O assunto deve ter no máximo 200 caracteres."),
+  description: z
+    .string()
+    .trim()
+    .min(10, "Descreva a manifestação (mín. 10 caracteres).")
+    .max(4000, "A descrição deve ter no máximo 4000 caracteres."),
 });
 
 export async function GET(request: NextRequest) {
@@ -27,6 +49,25 @@ export async function GET(request: NextRequest) {
   const protocol = request.nextUrl.searchParams.get("protocol")?.trim().toUpperCase();
 
   if (protocol) {
+    const ipAddress = extractClientIp(request.headers);
+    const rateLimit = checkRateLimit({
+      key: `ouvidoria:lookup:ip:${ipAddress}`,
+      limit: 20,
+      windowMs: 10 * 60 * 1000,
+    });
+    if (!rateLimit.allowed) {
+      return NextResponse.json(
+        {
+          error:
+            "Muitas consultas de protocolo. Aguarde alguns minutos e tente novamente.",
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(rateLimit.retryAfterSeconds) },
+        }
+      );
+    }
+
     const item = await prisma.ombudsmanManifestation.findUnique({
       where: {
         chamberId_protocolNumber: {
@@ -82,6 +123,25 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const ipAddress = extractClientIp(request.headers);
+  const rateLimit = checkRateLimit({
+    key: `ouvidoria:create:ip:${ipAddress}`,
+    limit: 8,
+    windowMs: 10 * 60 * 1000,
+  });
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      {
+        error:
+          "Muitas manifestações enviadas. Aguarde alguns minutos e tente novamente.",
+      },
+      {
+        status: 429,
+        headers: { "Retry-After": String(rateLimit.retryAfterSeconds) },
+      }
+    );
+  }
+
   let body: unknown;
   try {
     body = await request.json();
@@ -118,8 +178,10 @@ export async function POST(request: NextRequest) {
       select: { protocolNumber: true },
     });
 
-    const lastSeq = latest ? Number(latest.protocolNumber.slice(prefix.length)) || 0 : 0;
-    const protocolNumber = `${prefix}${String(lastSeq + 1).padStart(4, "0")}`;
+    const seqPart = latest?.protocolNumber.slice(prefix.length).split("-")[0];
+    const lastSeq = seqPart ? Number(seqPart) || 0 : 0;
+    const suffix = crypto.randomBytes(3).toString("hex").toUpperCase();
+    const protocolNumber = `${prefix}${String(lastSeq + 1).padStart(4, "0")}-${suffix}`;
 
     const item = await tx.ombudsmanManifestation.create({
       data: {

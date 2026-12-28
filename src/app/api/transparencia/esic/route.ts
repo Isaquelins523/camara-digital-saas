@@ -1,21 +1,40 @@
+import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { getCurrentChamber } from "@/lib/tenant";
+import { extractClientIp, getCurrentChamber } from "@/lib/tenant";
 import { maskCpf } from "@/lib/format";
 import { markPntpCriteriaUpdated } from "@/lib/pntp-sync";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
 const createEsicSchema = z.object({
-  requesterName: z.string().trim().min(3, "Informe seu nome completo."),
-  requesterEmail: z.string().trim().email("Informe um e-mail válido."),
-  cpf: z.string().trim().min(11, "Informe um CPF válido (11 dígitos)."),
-  subject: z.string().trim().min(5, "Informe o assunto do pedido (mín. 5 caracteres)."),
+  requesterName: z
+    .string()
+    .trim()
+    .min(3, "Informe seu nome completo.")
+    .max(150, "O nome deve ter no máximo 150 caracteres."),
+  requesterEmail: z
+    .string()
+    .trim()
+    .email("Informe um e-mail válido.")
+    .max(200, "O e-mail deve ter no máximo 200 caracteres."),
+  cpf: z
+    .string()
+    .trim()
+    .min(11, "Informe um CPF válido (11 dígitos).")
+    .max(20, "CPF inválido."),
+  subject: z
+    .string()
+    .trim()
+    .min(5, "Informe o assunto do pedido (mín. 5 caracteres).")
+    .max(200, "O assunto deve ter no máximo 200 caracteres."),
   description: z
     .string()
     .trim()
-    .min(10, "Descreva a informação pública solicitada (mín. 10 caracteres)."),
+    .min(10, "Descreva a informação pública solicitada (mín. 10 caracteres).")
+    .max(4000, "A descrição deve ter no máximo 4000 caracteres."),
 });
 
 export async function GET(request: NextRequest) {
@@ -30,6 +49,25 @@ export async function GET(request: NextRequest) {
   const protocol = request.nextUrl.searchParams.get("protocol")?.trim().toUpperCase();
 
   if (protocol) {
+    const ipAddress = extractClientIp(request.headers);
+    const rateLimit = checkRateLimit({
+      key: `esic:lookup:ip:${ipAddress}`,
+      limit: 20,
+      windowMs: 10 * 60 * 1000,
+    });
+    if (!rateLimit.allowed) {
+      return NextResponse.json(
+        {
+          error:
+            "Muitas consultas de protocolo. Aguarde alguns minutos e tente novamente.",
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(rateLimit.retryAfterSeconds) },
+        }
+      );
+    }
+
     const item = await prisma.esicRequest.findUnique({
       where: {
         chamberId_protocolNumber: {
@@ -86,6 +124,25 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const ipAddress = extractClientIp(request.headers);
+  const rateLimit = checkRateLimit({
+    key: `esic:create:ip:${ipAddress}`,
+    limit: 8,
+    windowMs: 10 * 60 * 1000,
+  });
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      {
+        error:
+          "Muitas solicitações enviadas. Aguarde alguns minutos e tente novamente.",
+      },
+      {
+        status: 429,
+        headers: { "Retry-After": String(rateLimit.retryAfterSeconds) },
+      }
+    );
+  }
+
   let body: unknown;
   try {
     body = await request.json();
@@ -125,8 +182,10 @@ export async function POST(request: NextRequest) {
       select: { protocolNumber: true },
     });
 
-    const lastSeq = latest ? Number(latest.protocolNumber.slice(prefix.length)) || 0 : 0;
-    const protocolNumber = `${prefix}${String(lastSeq + 1).padStart(4, "0")}`;
+    const seqPart = latest?.protocolNumber.slice(prefix.length).split("-")[0];
+    const lastSeq = seqPart ? Number(seqPart) || 0 : 0;
+    const suffix = crypto.randomBytes(3).toString("hex").toUpperCase();
+    const protocolNumber = `${prefix}${String(lastSeq + 1).padStart(4, "0")}-${suffix}`;
 
     const req = await tx.esicRequest.create({
       data: {

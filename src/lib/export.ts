@@ -46,11 +46,18 @@ function stringifyCell(value: unknown): string {
 // CSV (UTF-8 BOM + ponto e vírgula)
 // ============================================================================
 
-function escapeCsvCell(raw: string): string {
-  if (/[;"\r\n]/.test(raw)) {
-    return `"${raw.replace(/"/g, '""')}"`;
+export function escapeCsvCell(raw: string): string {
+  const hasFormulaTrigger =
+    /^[=+\-@\t\r]/.test(raw) || /^[=+\-@\t\r]/.test(raw.trimStart());
+  const isPureNegativeNumber =
+    !/^[ \t\r]*[\t\r]/.test(raw) && /^-\d+(?:\.\d+)?$/.test(raw.trim());
+
+  const safe = hasFormulaTrigger && !isPureNegativeNumber ? `'${raw}` : raw;
+
+  if (/[;"\r\n]/.test(safe)) {
+    return `"${safe.replace(/"/g, '""')}"`;
   }
-  return raw;
+  return safe;
 }
 
 function buildCsvBuffer(input: ExportDatasetInput): Buffer {

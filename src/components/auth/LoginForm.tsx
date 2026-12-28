@@ -75,7 +75,10 @@ export function LoginForm({
       }
 
       const target =
-        nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//")
+        nextPath &&
+        /^\/(?!\/|\\)/.test(nextPath) &&
+        !nextPath.includes("\\") &&
+        !/[\u0000-\u001F\u007F]/.test(nextPath)
           ? nextPath
           : data.redirectTo || "/dashboard";
 

@@ -1,10 +1,160 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { getCurrentChamber } from "@/lib/tenant";
+import { extractClientIp, getCurrentChamber } from "@/lib/tenant";
 import { subscribePlenaryEvents } from "@/lib/plenary-realtime";
 import { buildPublicTvSnapshot } from "@/lib/plenary/snapshot";
+import type { PublicTvSnapshot } from "@/lib/plenary/types";
+import { acquireSseSlot, releaseSseSlot } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
+
+const SNAPSHOT_CACHE_TTL_MS = 1500;
+const MAX_SSE_CONNECTIONS_PER_IP = 10;
+
+interface CachedSnapshotEntry {
+  snapshot: PublicTvSnapshot | null;
+  expiresAt: number;
+  version: number;
+  inFlight?: {
+    version: number;
+    promise: Promise<PublicTvSnapshot | null>;
+  };
+}
+
+interface SnapshotCacheState {
+  entries: Map<string, CachedSnapshotEntry>;
+  versions: Map<string, number>;
+}
+
+const globalForStreamCache = globalThis as unknown as {
+  __plenarioStreamSnapshotCache?: SnapshotCacheState;
+};
+
+function getSnapshotCacheState(): SnapshotCacheState {
+  if (!globalForStreamCache.__plenarioStreamSnapshotCache) {
+    globalForStreamCache.__plenarioStreamSnapshotCache = {
+      entries: new Map(),
+      versions: new Map(),
+    };
+  }
+  return globalForStreamCache.__plenarioStreamSnapshotCache;
+}
+
+function pruneExpiredSnapshotEntries(state: SnapshotCacheState, now: number): void {
+  if (state.entries.size > 200) {
+    for (const [key, entry] of state.entries.entries()) {
+      if (!entry.inFlight && entry.expiresAt <= now) {
+        state.entries.delete(key);
+        state.versions.delete(key);
+      }
+    }
+  }
+  if (state.versions.size > 200) {
+    for (const key of state.versions.keys()) {
+      if (!state.entries.has(key)) {
+        state.versions.delete(key);
+      }
+    }
+  }
+}
+
+async function getSnapshotWithCache(
+  chamberId: string,
+  sessionId: string | undefined,
+  force: boolean
+): Promise<PublicTvSnapshot | null> {
+  const state = getSnapshotCacheState();
+  const cacheKey = `${chamberId}:${sessionId ?? "default"}`;
+  const now = Date.now();
+
+  pruneExpiredSnapshotEntries(state, now);
+
+  if (force) {
+    const reqVersion = (state.versions.get(cacheKey) ?? 0) + 1;
+    state.versions.set(cacheKey, reqVersion);
+    state.entries.delete(cacheKey);
+
+    const promise = buildPublicTvSnapshot(chamberId, {
+      sessionId,
+      rotateQr: true,
+    })
+      .then((snapshot) => {
+        if (state.versions.get(cacheKey) === reqVersion) {
+          state.entries.set(cacheKey, {
+            snapshot,
+            expiresAt: Date.now() + SNAPSHOT_CACHE_TTL_MS,
+            version: reqVersion,
+          });
+        }
+        return snapshot;
+      })
+      .catch((err) => {
+        const current = state.entries.get(cacheKey);
+        if (current?.inFlight?.version === reqVersion) {
+          state.entries.delete(cacheKey);
+        }
+        if (!state.entries.has(cacheKey) && state.versions.get(cacheKey) === reqVersion) {
+          state.versions.delete(cacheKey);
+        }
+        throw err;
+      });
+
+    state.entries.set(cacheKey, {
+      snapshot: null,
+      expiresAt: 0,
+      version: reqVersion,
+      inFlight: { version: reqVersion, promise },
+    });
+
+    return promise;
+  }
+
+  const existing = state.entries.get(cacheKey);
+  if (existing && !existing.inFlight && now < existing.expiresAt) {
+    return existing.snapshot;
+  }
+
+  if (existing?.inFlight) {
+    return existing.inFlight.promise;
+  }
+
+  const reqVersion = (state.versions.get(cacheKey) ?? 0) + 1;
+  state.versions.set(cacheKey, reqVersion);
+
+  const promise = buildPublicTvSnapshot(chamberId, {
+    sessionId,
+    rotateQr: true,
+  })
+    .then((snapshot) => {
+      if (state.versions.get(cacheKey) === reqVersion) {
+        state.entries.set(cacheKey, {
+          snapshot,
+          expiresAt: Date.now() + SNAPSHOT_CACHE_TTL_MS,
+          version: reqVersion,
+        });
+      }
+      return snapshot;
+    })
+    .catch((err) => {
+      const current = state.entries.get(cacheKey);
+      if (current?.inFlight?.version === reqVersion) {
+        state.entries.delete(cacheKey);
+      }
+      if (!state.entries.has(cacheKey) && state.versions.get(cacheKey) === reqVersion) {
+        state.versions.delete(cacheKey);
+      }
+      throw err;
+    });
+
+  state.entries.set(cacheKey, {
+    snapshot: null,
+    expiresAt: 0,
+    version: reqVersion,
+    inFlight: { version: reqVersion, promise },
+  });
+
+  return promise;
+}
 
 /**
  * GET /api/plenario/stream
@@ -17,15 +167,69 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Câmara não encontrada" }, { status: 404 });
   }
 
+  const clientIp = extractClientIp(request.headers);
+  if (!acquireSseSlot(clientIp, MAX_SSE_CONNECTIONS_PER_IP)) {
+    return NextResponse.json(
+      { error: "Limite de conexões em tempo real excedido para este endereço." },
+      {
+        status: 429,
+        headers: { "Retry-After": "10" },
+      }
+    );
+  }
+
   const chamberId = chamber.id;
   const sessionId = request.nextUrl.searchParams.get("sessionId") ?? undefined;
   const encoder = new TextEncoder();
 
-  let cleanupFn: (() => void) | null = null;
+  let closed = false;
+  let slotReleased = false;
+  let syncTimer: ReturnType<typeof setInterval> | null = null;
+  let pingTimer: ReturnType<typeof setInterval> | null = null;
+  let unsubscribe: (() => void) | null = null;
+  let streamController: ReadableStreamDefaultController<Uint8Array> | null = null;
+
+  const cleanup = () => {
+    if (!slotReleased) {
+      slotReleased = true;
+      releaseSseSlot(clientIp);
+    }
+    if (closed) return;
+    closed = true;
+    if (syncTimer) {
+      clearInterval(syncTimer);
+      syncTimer = null;
+    }
+    if (pingTimer) {
+      clearInterval(pingTimer);
+      pingTimer = null;
+    }
+    if (unsubscribe) {
+      unsubscribe();
+      unsubscribe = null;
+    }
+    if (streamController) {
+      try {
+        streamController.close();
+      } catch {
+        // already closed
+      }
+    }
+  };
+
+  request.signal.addEventListener("abort", cleanup, { once: true });
+  if (request.signal.aborted) {
+    cleanup();
+  }
 
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
-      let closed = false;
+      streamController = controller;
+      if (closed || request.signal.aborted) {
+        cleanup();
+        return;
+      }
+
       let lastSignature = "";
 
       const safeEnqueue = (chunk: string) => {
@@ -33,18 +237,14 @@ export async function GET(request: NextRequest) {
         try {
           controller.enqueue(encoder.encode(chunk));
         } catch {
-          closed = true;
-          cleanupFn?.();
+          cleanup();
         }
       };
 
       const pushSnapshot = async (force = false) => {
         if (closed) return;
         try {
-          const snapshot = await buildPublicTvSnapshot(chamberId, {
-            sessionId,
-            rotateQr: true,
-          });
+          const snapshot = await getSnapshotWithCache(chamberId, sessionId, force);
           if (!snapshot || closed) return;
 
           const signature = JSON.stringify({
@@ -78,44 +278,37 @@ export async function GET(request: NextRequest) {
         }
       };
 
-      await pushSnapshot(true);
+      try {
+        await pushSnapshot(true);
 
-      const unsubscribe = subscribePlenaryEvents(
-        chamberId,
-        () => {
-          void pushSnapshot(true);
-        },
-        sessionId
-      );
-
-      // Fallback de sincronização DB + rotação de QR a cada 3 segundos
-      const syncTimer = setInterval(() => {
-        void pushSnapshot(false);
-      }, 3000);
-
-      // Keep-alive a cada 15 segundos para evitar timeout de proxy
-      const pingTimer = setInterval(() => {
-        safeEnqueue(": ping\n\n");
-      }, 15000);
-
-      const cleanup = () => {
-        if (closed) return;
-        closed = true;
-        clearInterval(syncTimer);
-        clearInterval(pingTimer);
-        unsubscribe();
-        try {
-          controller.close();
-        } catch {
-          // already closed
+        if (closed || request.signal.aborted) {
+          cleanup();
+          return;
         }
-      };
 
-      cleanupFn = cleanup;
-      request.signal.addEventListener("abort", cleanup, { once: true });
+        unsubscribe = subscribePlenaryEvents(
+          chamberId,
+          () => {
+            void pushSnapshot(true);
+          },
+          sessionId
+        );
+
+        // Fallback de sincronização DB + rotação de QR a cada 3 segundos
+        syncTimer = setInterval(() => {
+          void pushSnapshot(false);
+        }, 3000);
+
+        // Keep-alive a cada 15 segundos para evitar timeout de proxy
+        pingTimer = setInterval(() => {
+          safeEnqueue(": ping\n\n");
+        }, 15000);
+      } catch {
+        cleanup();
+      }
     },
     cancel() {
-      cleanupFn?.();
+      cleanup();
     },
   });
 

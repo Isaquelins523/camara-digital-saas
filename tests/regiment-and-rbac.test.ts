@@ -368,7 +368,12 @@ describe("RBAC, Autenticação JWT, Multi-Tenant e Formatação LGPD", () => {
       "x-forwarded-for": "192.168.10.55, 10.0.0.1",
       "x-real-ip": "10.0.0.2",
     });
-    expect(extractClientIp(headers)).toBe("192.168.10.55");
+    expect(extractClientIp(headers)).toBe("10.0.0.2");
+
+    const xffOnlyHeaders = new Headers({
+      "x-forwarded-for": "192.168.10.55, 10.0.0.1",
+    });
+    expect(extractClientIp(xffOnlyHeaders)).toBe("10.0.0.1");
   });
 
   it("respeita APP_BASE_DOMAIN explícito: só usa default no domínio raiz/www e isola domínios externos", () => {

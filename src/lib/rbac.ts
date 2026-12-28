@@ -400,9 +400,10 @@ const SAFE_LOCAL_UPLOAD_URL_REGEX =
  */
 export function isSafeUploadOrHttpUrl(val: string): boolean {
   if (typeof val !== "string") return false;
+  if (/[\u0000-\u001F\u007F]/.test(val)) return false;
   const trimmed = val.trim();
   if (!trimmed || trimmed.length > 500) return false;
-  if (trimmed.includes("\\") || trimmed.includes("\0")) return false;
+  if (trimmed.includes("\\")) return false;
 
   if (SAFE_LOCAL_UPLOAD_URL_REGEX.test(trimmed)) {
     return true;
@@ -415,6 +416,27 @@ export function isSafeUploadOrHttpUrl(val: string): boolean {
   try {
     const parsed = new URL(trimmed);
     return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Valida exclusivamente URLs externas HTTP/HTTPS com hostname não-vazio,
+ * rejeitando esquemas perigosos (`javascript:`, `data:`, `vbscript:`, `file:`),
+ * caminhos relativos, protocol-relative (`//evil.com`) e caracteres de controle.
+ */
+export function isSafeHttpUrl(value: string): boolean {
+  if (typeof value !== "string") return false;
+  if (/[\u0000-\u001F\u007F]/.test(value)) return false;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > 500) {
+    return false;
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    return (parsed.protocol === "http:" || parsed.protocol === "https:") && Boolean(parsed.hostname);
   } catch {
     return false;
   }

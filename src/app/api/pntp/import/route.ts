@@ -10,9 +10,23 @@ import {
 
 export const dynamic = "force-dynamic";
 
+const MAX_IMPORT_BYTES = 10 * 1024 * 1024;
+const MAX_IMPORT_ROWS = 5000;
+
 export async function POST(request: NextRequest) {
   const ctx = await requireApiChamberContext("transparency:manage");
   if ("errorResponse" in ctx) return ctx.errorResponse;
+
+  const rawContentLength = request.headers.get("content-length");
+  if (rawContentLength !== null) {
+    const contentLength = Number(rawContentLength);
+    if (Number.isFinite(contentLength) && contentLength > MAX_IMPORT_BYTES) {
+      return NextResponse.json(
+        { error: "Arquivo ou requisição excede o limite máximo de 10 MB." },
+        { status: 413 }
+      );
+    }
+  }
 
   const contentType = request.headers.get("content-type") ?? "";
   let datasetRaw = "";
@@ -30,6 +44,12 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
+    if (file.size > MAX_IMPORT_BYTES) {
+      return NextResponse.json(
+        { error: "Arquivo excede o limite máximo de 10 MB." },
+        { status: 413 }
+      );
+    }
     filename = file.name || "import.csv";
     const ab = await file.arrayBuffer();
     fileBuffer = Buffer.from(ab);
@@ -42,9 +62,21 @@ export async function POST(request: NextRequest) {
     }
     datasetRaw = String(body.dataset ?? "").trim().toLowerCase();
     if (typeof body.csvText === "string") {
+      if (Buffer.byteLength(body.csvText, "utf8") > MAX_IMPORT_BYTES) {
+        return NextResponse.json(
+          { error: "Arquivo excede o limite máximo de 10 MB." },
+          { status: 413 }
+        );
+      }
       fileBuffer = Buffer.from(body.csvText, "utf8");
       filename = String(body.filename ?? "import.csv");
     } else if (Array.isArray(body.rows)) {
+      if (body.rows.length > MAX_IMPORT_ROWS) {
+        return NextResponse.json(
+          { error: "Limite máximo de 5000 linhas por importação JSON." },
+          { status: 400 }
+        );
+      }
       rows = body.rows as Array<Record<string, unknown>>;
     }
   }

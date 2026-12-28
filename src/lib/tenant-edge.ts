@@ -195,16 +195,24 @@ export function doesSessionMatchHostTenant(params: {
 }
 
 /**
- * Extrai IP real do cliente respeitando proxy reverso Caddy 2 (x-forwarded-for / x-real-ip).
- * Essencial para validação de rede Wi-Fi do Plenário e trilha de auditoria.
+ * Extrai IP real do cliente respeitando proxy reverso Caddy 2 (x-real-ip / x-forwarded-for).
+ * Prioriza `x-real-ip` (sobrescrito pelo proxy confiável com `{remote_host}`) e, no fallback
+ * para `x-forwarded-for`, seleciona o último IP não-vazio (mais à direita) para mitigar spoofing.
  */
 export function extractClientIp(headerGetter: Pick<Headers, "get">): string {
+  const realIp = headerGetter.get("x-real-ip")?.trim();
+  if (realIp) return realIp;
+
   const forwardedFor = headerGetter.get("x-forwarded-for");
   if (forwardedFor) {
-    const firstIp = forwardedFor.split(",")[0]?.trim();
-    if (firstIp) return firstIp;
+    const ips = forwardedFor
+      .split(",")
+      .map((part) => part.trim())
+      .filter((part) => part.length > 0);
+    if (ips.length > 0) {
+      return ips[ips.length - 1];
+    }
   }
-  const realIp = headerGetter.get("x-real-ip");
-  if (realIp?.trim()) return realIp.trim();
+
   return "127.0.0.1";
 }

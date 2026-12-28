@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { getCurrentChamber } from "@/lib/tenant";
+import { extractClientIp, getCurrentChamber } from "@/lib/tenant";
 import { markPntpCriteriaUpdated } from "@/lib/pntp-sync";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -60,6 +61,25 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       { error: "Câmara Municipal não encontrada ou inativa." },
       { status: 404 }
+    );
+  }
+
+  const ipAddress = extractClientIp(request.headers);
+  const rateLimit = checkRateLimit({
+    key: `pesquisa:create:ip:${ipAddress}`,
+    limit: 10,
+    windowMs: 15 * 60 * 1000,
+  });
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      {
+        error:
+          "Limite de envios de avaliação atingido. Tente novamente em alguns minutos.",
+      },
+      {
+        status: 429,
+        headers: { "Retry-After": String(rateLimit.retryAfterSeconds) },
+      }
     );
   }
 
