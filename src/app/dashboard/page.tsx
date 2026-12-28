@@ -1,6 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import {
+  Activity,
   AlertTriangle,
   ArrowRight,
   Bell,
@@ -420,6 +421,30 @@ export default async function DashboardPage({
                     className="inline-flex min-h-[44px] w-full items-center justify-between rounded-xl bg-sky-700 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition-all hover:bg-sky-800"
                   >
                     Gerenciar Câmaras SaaS
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                </CardContent>
+              </Card>
+            )}
+
+          {session.role === "SUPER_ADMIN" &&
+            canAccessPath(session.role, "/dashboard/admin/observabilidade") && (
+              <Card className="flex flex-col justify-between border-civic-200 hover:shadow-elevated">
+                <CardHeader className="border-b-0 pb-2">
+                  <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-legislative-700 ring-1 ring-emerald-200/70">
+                    <Activity className="h-5 w-5" aria-hidden="true" />
+                  </div>
+                  <CardTitle className="text-base">7. Saúde &amp; Observabilidade</CardTitle>
+                  <CardDescription className="text-xs">
+                    PostgreSQL, memória Node.js, uploads, último backup VPS, incidentes e auditoria.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="pt-3">
+                  <Link
+                    href="/dashboard/admin/observabilidade"
+                    className="inline-flex min-h-[44px] w-full items-center justify-between rounded-xl bg-legislative-700 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition-all hover:bg-legislative-800"
+                  >
+                    Abrir Observabilidade
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
                 </CardContent>

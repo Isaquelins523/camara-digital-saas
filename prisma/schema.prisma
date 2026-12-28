@@ -468,6 +468,7 @@ model Chamber {
   drivers                 Driver[]
   fuelLogs                FuelLog[]
   fuelAlerts              FuelAlert[]
+  systemErrorEvents       SystemErrorEvent[]
 }
 
 model ChamberRegimentConfig {
@@ -557,6 +558,7 @@ model User {
   inventoryCampaigns        InventoryCampaign[]     @relation("InventoryResponsible")
   inventoryChecks           InventoryCheckItem[]    @relation("InventoryCheckedBy")
   authorizedFuelLogs        FuelLog[]               @relation("FuelAuthorizedBy")
+  systemErrorEvents         SystemErrorEvent[]
 
   @@unique([chamberId, email])
   @@index([chamberId, role])
@@ -1510,4 +1512,41 @@ model FuelAlert {
   createdAt    DateTime      @default(now())
 
   @@index([chamberId, resolved, severity])
+}
+
+// ============================================================================
+// 8. OBSERVABILIDADE ENXUTA — EVENTOS DE ERRO (SERVER / CLIENT)
+// ============================================================================
+
+enum ErrorSource {
+  SERVER
+  CLIENT
+}
+
+model SystemErrorEvent {
+  id               String      @id @default(cuid())
+  source           ErrorSource @default(SERVER)
+  requestId        String?
+  chamberId        String?
+  chamber          Chamber?    @relation(fields: [chamberId], references: [id], onDelete: SetNull)
+  userId           String?
+  user             User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  route            String?
+  statusCode       Int?
+  errorName        String?
+  message          String      @db.Text
+  stack            String?     @db.Text
+  digest           String?
+  userAgent        String?     @db.Text
+  ipAddress        String?
+  metadataJson     Json?
+  resolved         Boolean     @default(false)
+  resolvedAt       DateTime?
+  resolvedByUserId String?
+  createdAt        DateTime    @default(now())
+
+  @@index([resolved, createdAt])
+  @@index([chamberId, createdAt])
+  @@index([source, createdAt])
+  @@index([requestId])
 }

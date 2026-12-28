@@ -12,14 +12,32 @@ import {
   type ChamberResolutionSource,
 } from "./lib/tenant-edge";
 
+const REQUEST_ID_HEADER = "x-request-id";
+const VALID_REQUEST_ID_PATTERN = /^[a-zA-Z0-9._-]{8,128}$/;
+
+function resolveRequestId(headers: Headers): string {
+  const incoming = headers.get(REQUEST_ID_HEADER)?.trim();
+  if (incoming && VALID_REQUEST_ID_PATTERN.test(incoming)) {
+    return incoming;
+  }
+  return crypto.randomUUID();
+}
+
+function withRequestId(response: NextResponse, requestId: string): NextResponse {
+  response.headers.set(REQUEST_ID_HEADER, requestId);
+  return response;
+}
+
 /**
  * Middleware multi-câmara e RBAC:
  * - Resolve o slug/host da Câmara via x-forwarded-host / host (Caddy 2).
+ * - Gera/propaga x-request-id para correlação de logs e erros.
  * - Mantém Portal da Transparência (/transparencia), /painel-tv, /mapa-do-site e / 100% públicos (PNTP 1.1).
  * - Protege rotas internas (/dashboard, /legislativo, /mesa, /vereador, /patrimonio, /frota, /alertas, /admin).
  */
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const requestId = resolveRequestId(request.headers);
 
   const hostHeader = extractRequestHostHeader(request.headers, request.nextUrl.host);
   const hostResolution = resolveTenantFromHost(hostHeader);
@@ -35,6 +53,7 @@ export async function middleware(request: NextRequest) {
     : hostResolution.source;
 
   const requestHeaders = new Headers(request.headers);
+  requestHeaders.set(REQUEST_ID_HEADER, requestId);
   // Sobrescreve headers internos para impedir spoofing externo
   if (chamberSlug !== null) {
     requestHeaders.set(
@@ -54,31 +73,40 @@ export async function middleware(request: NextRequest) {
   // Rotas públicas ou estáticas passam direto com o contexto da Câmara resolvido
   const requiredRoles = getRequiredRolesForPath(pathname);
   if (!requiredRoles) {
-    return NextResponse.next({
-      request: { headers: requestHeaders },
-    });
+    return withRequestId(
+      NextResponse.next({
+        request: { headers: requestHeaders },
+      }),
+      requestId
+    );
   }
 
   const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
   if (!token) {
     if (pathname.startsWith("/api/")) {
-      return NextResponse.json({ error: "Autenticação obrigatória." }, { status: 401 });
+      return withRequestId(
+        NextResponse.json({ error: "Autenticação obrigatória." }, { status: 401 }),
+        requestId
+      );
     }
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("next", pathname);
-    return NextResponse.redirect(loginUrl);
+    return withRequestId(NextResponse.redirect(loginUrl), requestId);
   }
 
   const session = await verifySessionToken(token);
   if (!session) {
     if (pathname.startsWith("/api/")) {
-      return NextResponse.json({ error: "Sessão expirada ou inválida." }, { status: 401 });
+      return withRequestId(
+        NextResponse.json({ error: "Sessão expirada ou inválida." }, { status: 401 }),
+        requestId
+      );
     }
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("next", pathname);
     const response = NextResponse.redirect(loginUrl);
     response.cookies.delete(SESSION_COOKIE_NAME);
-    return response;
+    return withRequestId(response, requestId);
   }
 
   // Isolamento SaaS: bloqueia sessão pertencente a outra Câmara (suportando subdomínio e customDomain, inclusive 2 rótulos e www.)
@@ -93,27 +121,39 @@ export async function middleware(request: NextRequest) {
 
   if (!matchesTenant) {
     if (pathname.startsWith("/api/")) {
-      return NextResponse.json(
-        { error: "Sessão pertence a outra Câmara Municipal." },
-        { status: 403 }
+      return withRequestId(
+        NextResponse.json(
+          { error: "Sessão pertence a outra Câmara Municipal." },
+          { status: 403 }
+        ),
+        requestId
       );
     }
     const loginUrl = new URL("/login?error=wrong_chamber", request.url);
     const response = NextResponse.redirect(loginUrl);
     response.cookies.delete(SESSION_COOKIE_NAME);
-    return response;
+    return withRequestId(response, requestId);
   }
 
   if (!canAccessPath(session.role, pathname)) {
     if (pathname.startsWith("/api/")) {
-      return NextResponse.json({ error: "Acesso negado para este perfil." }, { status: 403 });
+      return withRequestId(
+        NextResponse.json({ error: "Acesso negado para este perfil." }, { status: 403 }),
+        requestId
+      );
     }
-    return NextResponse.redirect(new URL("/dashboard?error=forbidden", request.url));
+    return withRequestId(
+      NextResponse.redirect(new URL("/dashboard?error=forbidden", request.url)),
+      requestId
+    );
   }
 
-  return NextResponse.next({
-    request: { headers: requestHeaders },
-  });
+  return withRequestId(
+    NextResponse.next({
+      request: { headers: requestHeaders },
+    }),
+    requestId
+  );
 }
 
 export const config = {
