@@ -4,9 +4,11 @@ import React, { useState } from "react";
 import Link from "next/link";
 import {
   ExternalLink,
+  Landmark,
   LayoutDashboard,
   LogIn,
   Menu,
+  Newspaper,
   ShieldCheck,
   Tv,
   X,
@@ -48,6 +50,22 @@ export function PortalHeaderNav({ radarUrl, sessionRoleShort }: PortalHeaderNavP
           Radar da Transparência
           <ExternalLink className="h-3.5 w-3.5 text-civic-700" aria-hidden="true" />
         </a>
+
+        <Link
+          href="/institucional"
+          className="hidden min-h-[44px] items-center gap-1.5 rounded-xl border border-transparent px-3 py-2 text-sm font-semibold text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink lg:inline-flex"
+        >
+          <Landmark className="h-4 w-4" aria-hidden="true" />
+          Institucional
+        </Link>
+
+        <Link
+          href="/noticias"
+          className="hidden min-h-[44px] items-center gap-1.5 rounded-xl border border-transparent px-3 py-2 text-sm font-semibold text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink xl:inline-flex"
+        >
+          <Newspaper className="h-4 w-4" aria-hidden="true" />
+          Notícias
+        </Link>
 
         <Link
           href="/painel-tv"
@@ -134,6 +152,24 @@ export function PortalHeaderNav({ radarUrl, sessionRoleShort }: PortalHeaderNavP
               <span>Radar da Transparência (Atricon)</span>
               <ExternalLink className="h-4 w-4 text-civic-700" aria-hidden="true" />
             </a>
+
+            <Link
+              href="/institucional"
+              onClick={() => setMobileOpen(false)}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-line bg-surface-elevated px-3.5 py-2.5 text-sm font-semibold text-ink"
+            >
+              <Landmark className="h-4 w-4 text-civic-700" aria-hidden="true" />
+              Institucional e Mesa Diretora
+            </Link>
+
+            <Link
+              href="/noticias"
+              onClick={() => setMobileOpen(false)}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-line bg-surface-elevated px-3.5 py-2.5 text-sm font-semibold text-ink"
+            >
+              <Newspaper className="h-4 w-4 text-civic-700" aria-hidden="true" />
+              Notícias e Comunicados
+            </Link>
 
             <Link
               href="/painel-tv"

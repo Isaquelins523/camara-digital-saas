@@ -261,12 +261,12 @@ export default async function TransparenciaPage() {
               Consultas Públicas por Dimensão PNTP 2026
             </h2>
             <p className="mt-1 text-sm text-ink-muted">
-              26 áreas dedicadas com série histórica (2023–2026), filtros específicos e exportação
-              em formatos abertos.
+              {TRANSPARENCY_ROUTES.length} áreas dedicadas com série histórica (2023–2026), filtros
+              específicos e exportação em formatos abertos.
             </p>
           </div>
           <Badge variant="navy" className="tabular-nums">
-            26 Áreas Dedicadas
+            {TRANSPARENCY_ROUTES.length} Áreas Dedicadas
           </Badge>
         </div>
 

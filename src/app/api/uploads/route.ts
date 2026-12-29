@@ -37,28 +37,43 @@ async function resolveUploadTarget(
   | { ok: true; target: ResolvedUploadTarget | null }
   | { ok: false; status: number; error: string }
 > {
-  if (category === "chamber-logo") {
+  if (
+    category === "chamber-logo" ||
+    category === "organic-law-pdf" ||
+    category === "internal-regiment-pdf"
+  ) {
     if (entityId && entityId !== chamberId) {
       return {
         ok: false,
         status: 403,
-        error: "Não é permitido vincular brasão a outra Câmara Municipal.",
+        error: "Não é permitido vincular documento institucional a outra Câmara Municipal.",
       };
     }
     const existing = await db.chamber.findFirst({
       where: { id: chamberId, isActive: true },
-      select: { id: true, logoUrl: true },
+      select: {
+        id: true,
+        logoUrl: true,
+        organicLawUrl: true,
+        internalRegimentUrl: true,
+      },
     });
     if (!existing) {
       return { ok: false, status: 404, error: "Câmara não encontrada." };
     }
+    const previousUrl =
+      category === "chamber-logo"
+        ? existing.logoUrl
+        : category === "organic-law-pdf"
+        ? existing.organicLawUrl
+        : existing.internalRegimentUrl;
     return {
       ok: true,
       target: {
         entityType: "Chamber",
         id: existing.id,
-        previousUrl: existing.logoUrl,
-        pntpCodes: [],
+        previousUrl,
+        pntpCodes: category === "chamber-logo" ? [] : ["20.2"],
       },
     };
   }
@@ -256,6 +271,29 @@ async function resolveUploadTarget(
         },
       };
     }
+
+    case "news-cover": {
+      const existing = await db.chamberNews.findFirst({
+        where: { id: entityId, chamberId },
+        select: { id: true, coverImageUrl: true },
+      });
+      if (!existing) {
+        return {
+          ok: false,
+          status: 404,
+          error: "Notícia não encontrada nesta Câmara.",
+        };
+      }
+      return {
+        ok: true,
+        target: {
+          entityType: "ChamberNews",
+          id: existing.id,
+          previousUrl: existing.coverImageUrl,
+          pntpCodes: [],
+        },
+      };
+    }
   }
 }
 
@@ -270,6 +308,18 @@ async function applyTargetUrlUpdate(
       await tx.chamber.update({
         where: { id: targetId },
         data: { logoUrl: url },
+      });
+      return;
+    case "organic-law-pdf":
+      await tx.chamber.update({
+        where: { id: targetId },
+        data: { organicLawUrl: url },
+      });
+      return;
+    case "internal-regiment-pdf":
+      await tx.chamber.update({
+        where: { id: targetId },
+        data: { internalRegimentUrl: url },
       });
       return;
     case "councilor-photo":
@@ -324,6 +374,12 @@ async function applyTargetUrlUpdate(
       await tx.fuelLog.update({
         where: { id: targetId },
         data: { odometerPhotoUrl: url },
+      });
+      return;
+    case "news-cover":
+      await tx.chamberNews.update({
+        where: { id: targetId },
+        data: { coverImageUrl: url },
       });
       return;
   }
@@ -584,7 +640,12 @@ export async function DELETE(request: NextRequest) {
     const entityId =
       typeof rawEntityId === "string" ? rawEntityId.trim() || undefined : undefined;
 
-    if (category !== "chamber-logo" && !entityId) {
+    const isChamberScopedCategory =
+      category === "chamber-logo" ||
+      category === "organic-law-pdf" ||
+      category === "internal-regiment-pdf";
+
+    if (!isChamberScopedCategory && !entityId) {
       return NextResponse.json(
         { error: "Identificador da entidade ('entityId') é obrigatório para remover o vínculo." },
         { status: 400 }

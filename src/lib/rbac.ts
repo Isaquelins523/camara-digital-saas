@@ -313,6 +313,24 @@ export const PROTECTED_ROUTE_ROLES: Array<{
     roles: ["SUPER_ADMIN", "CHAMBER_ADMIN"],
   },
   {
+    prefix: "/dashboard/noticias",
+    roles: [
+      "SUPER_ADMIN",
+      "CHAMBER_ADMIN",
+      "LEGISLATIVE_SECRETARY",
+      "TRANSPARENCY_EDITOR",
+    ],
+  },
+  {
+    prefix: "/api/noticias",
+    roles: [
+      "SUPER_ADMIN",
+      "CHAMBER_ADMIN",
+      "LEGISLATIVE_SECRETARY",
+      "TRANSPARENCY_EDITOR",
+    ],
+  },
+  {
     prefix: "/dashboard",
     roles: [
       "SUPER_ADMIN",
@@ -379,6 +397,9 @@ export const UPLOAD_CATEGORY_PERMISSIONS = {
   "contract-pdf": ["transparency:manage"],
   "fiscal-pdf": ["transparency:manage"],
   "fuel-receipt": ["fleet:manage"],
+  "news-cover": ["chamber:manage", "transparency:manage", "legislative:protocol"],
+  "organic-law-pdf": ["chamber:manage"],
+  "internal-regiment-pdf": ["chamber:manage"],
 } as const satisfies Record<string, readonly Permission[]>;
 
 export type UploadCategoryKey = keyof typeof UPLOAD_CATEGORY_PERMISSIONS;
@@ -391,7 +412,7 @@ export function canUploadCategory(role: AppUserRole, category: string): boolean 
 }
 
 const SAFE_LOCAL_UPLOAD_URL_REGEX =
-  /^\/api\/uploads\/[a-zA-Z0-9_-]{1,64}\/(chamber-logo|councilor-photo|proposition-pdf|minutes-pdf|opinion-pdf|act-pdf|procurement-pdf|contract-pdf|fiscal-pdf|fuel-receipt)\/[a-zA-Z0-9_-]+\.(png|jpg|jpeg|webp|pdf)$/;
+  /^\/api\/uploads\/[a-zA-Z0-9_-]{1,64}\/(chamber-logo|councilor-photo|proposition-pdf|minutes-pdf|opinion-pdf|act-pdf|procurement-pdf|contract-pdf|fiscal-pdf|fuel-receipt|news-cover|organic-law-pdf|internal-regiment-pdf)\/[a-zA-Z0-9_-]+\.(png|jpg|jpeg|webp|pdf)$/;
 
 /**
  * Valida se a URL é um caminho local seguro (`/api/uploads/<chamberId>/<category>/<safeFilename>`)

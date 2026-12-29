@@ -23,7 +23,10 @@ export type ClientUploadCategory =
   | "procurement-pdf"
   | "contract-pdf"
   | "fiscal-pdf"
-  | "fuel-receipt";
+  | "fuel-receipt"
+  | "news-cover"
+  | "organic-law-pdf"
+  | "internal-regiment-pdf";
 
 interface CategoryClientMeta {
   accept: string;
@@ -114,6 +117,30 @@ const CATEGORY_CLIENT_META: Record<ClientUploadCategory, CategoryClientMeta> = {
     allowedExts: [".png", ".jpg", ".jpeg", ".webp", ".pdf"],
     formatsLabel: "PNG, JPG, WEBP ou PDF",
     defaultIsPdfOnly: false,
+  },
+  "news-cover": {
+    accept: "image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp",
+    maxMb: 3,
+    allowedMimes: ["image/png", "image/jpeg", "image/webp"],
+    allowedExts: [".png", ".jpg", ".jpeg", ".webp"],
+    formatsLabel: "PNG, JPG ou WEBP",
+    defaultIsPdfOnly: false,
+  },
+  "organic-law-pdf": {
+    accept: "application/pdf,.pdf",
+    maxMb: 10,
+    allowedMimes: ["application/pdf"],
+    allowedExts: [".pdf"],
+    formatsLabel: "PDF",
+    defaultIsPdfOnly: true,
+  },
+  "internal-regiment-pdf": {
+    accept: "application/pdf,.pdf",
+    maxMb: 10,
+    allowedMimes: ["application/pdf"],
+    allowedExts: [".pdf"],
+    formatsLabel: "PDF",
+    defaultIsPdfOnly: true,
   },
 };
 

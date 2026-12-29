@@ -413,7 +413,14 @@ model Chamber {
   address                String
   phone                  String
   email                  String
+  officeHours            String?
   websiteUrl             String?
+  instagramUrl           String?
+  officialGazetteUrl     String?
+  esicEmail              String?
+  ouvidoriaEmail         String?
+  organicLawUrl          String?
+  internalRegimentUrl    String?
   radarUrl               String   @default("https://radardatransparencia.atricon.org.br/")
   logoUrl                String?
   primaryColor           String   @default("#0f2a4a")
@@ -469,6 +476,7 @@ model Chamber {
   fuelLogs                FuelLog[]
   fuelAlerts              FuelAlert[]
   systemErrorEvents       SystemErrorEvent[]
+  news                    ChamberNews[]
 }
 
 model ChamberRegimentConfig {
@@ -559,6 +567,7 @@ model User {
   inventoryChecks           InventoryCheckItem[]    @relation("InventoryCheckedBy")
   authorizedFuelLogs        FuelLog[]               @relation("FuelAuthorizedBy")
   systemErrorEvents         SystemErrorEvent[]
+  authoredNews              ChamberNews[]           @relation("NewsAuthor")
 
   @@unique([chamberId, email])
   @@index([chamberId, role])
@@ -1549,4 +1558,32 @@ model SystemErrorEvent {
   @@index([chamberId, createdAt])
   @@index([source, createdAt])
   @@index([requestId])
+}
+
+// ============================================================================
+// 9. PORTAL INSTITUCIONAL — NOTÍCIAS E COMUNICADOS OFICIAIS (MULTI-CÂMARA)
+// ============================================================================
+
+model ChamberNews {
+  id            String   @id @default(cuid())
+  chamberId     String
+  chamber       Chamber  @relation(fields: [chamberId], references: [id], onDelete: Cascade)
+  title         String
+  slug          String
+  summary       String   @db.Text
+  content       String   @db.Text
+  category      String   @default("Institucional")
+  coverImageUrl String?
+  isFeatured    Boolean  @default(false)
+  published     Boolean  @default(true)
+  publishedAt   DateTime @default(now())
+  viewsCount    Int      @default(0)
+  authorId      String?
+  author        User?    @relation("NewsAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([chamberId, slug])
+  @@index([chamberId, published, publishedAt])
+  @@index([chamberId, category])
 }

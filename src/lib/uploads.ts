@@ -19,6 +19,9 @@ export const UPLOAD_CATEGORIES = [
   "contract-pdf",
   "fiscal-pdf",
   "fuel-receipt",
+  "news-cover",
+  "organic-law-pdf",
+  "internal-regiment-pdf",
 ] as const;
 
 export type UploadCategory = (typeof UPLOAD_CATEGORIES)[number];
@@ -108,6 +111,24 @@ export const UPLOAD_CATEGORY_RULES: Record<UploadCategory, UploadCategoryRule> =
     maxBytes: 5 * MB,
     isPublic: false,
     allowedPermissions: ["fleet:manage"],
+  },
+  "news-cover": {
+    allowedTypes: ["png", "jpg", "webp"],
+    maxBytes: 3 * MB,
+    isPublic: true,
+    allowedPermissions: ["chamber:manage", "transparency:manage", "legislative:protocol"],
+  },
+  "organic-law-pdf": {
+    allowedTypes: ["pdf"],
+    maxBytes: 10 * MB,
+    isPublic: true,
+    allowedPermissions: ["chamber:manage"],
+  },
+  "internal-regiment-pdf": {
+    allowedTypes: ["pdf"],
+    maxBytes: 10 * MB,
+    isPublic: true,
+    allowedPermissions: ["chamber:manage"],
   },
 };
 

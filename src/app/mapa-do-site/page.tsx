@@ -22,8 +22,9 @@ export default function SitemapPage() {
         Mapa do Site — Acessibilidade WCAG 2.1 AA (PNTP Dim. 13)
       </h1>
       <p className="mt-2 text-sm text-ink-muted">
-        Navegação estruturada e sem barreiras para todas as 26 consultas do Portal da
-        Transparência, links profundos por critério PNTP e módulos internos da Câmara Municipal.
+        Navegação estruturada e sem barreiras para todas as {TRANSPARENCY_ROUTES.length} consultas
+        do Portal da Transparência, páginas institucionais, documentos legais LGPD e módulos
+        internos da Câmara Municipal.
       </p>
 
       <div className="mt-6 grid gap-6 md:grid-cols-2">
@@ -48,7 +49,9 @@ export default function SitemapPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Acesso Interno, Plenário e Sistema</CardTitle>
+            <CardTitle className="text-base">
+              Institucional, Notícias e Documentos Legais (LGPD)
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <ul className="space-y-2 text-sm">
@@ -57,6 +60,47 @@ export default function SitemapPage() {
                   Página Inicial Institucional da Câmara
                 </Link>
               </li>
+              <li>
+                <Link href="/institucional" className="font-medium text-civic-800 hover:underline">
+                  Institucional, Mesa Diretora, Lei Orgânica e Regimento
+                </Link>
+              </li>
+              <li>
+                <Link href="/noticias" className="font-medium text-civic-800 hover:underline">
+                  Notícias e Comunicados Oficiais
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/politica-de-privacidade"
+                  className="font-medium text-civic-800 hover:underline"
+                >
+                  Política de Privacidade (LGPD)
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/politica-de-cookies"
+                  className="font-medium text-civic-800 hover:underline"
+                >
+                  Política de Cookies
+                </Link>
+              </li>
+              <li>
+                <Link href="/termos-de-uso" className="font-medium text-civic-800 hover:underline">
+                  Termos de Uso do Portal
+                </Link>
+              </li>
+            </ul>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Acesso Interno, Plenário e Sistema</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="space-y-2 text-sm">
               <li>
                 <Link href="/transparencia" className="font-medium text-civic-800 hover:underline">
                   Hub do Portal da Transparência (PNTP 2026)
@@ -75,6 +119,14 @@ export default function SitemapPage() {
               <li>
                 <Link href="/dashboard" className="font-medium text-civic-800 hover:underline">
                   Painel Interno da Câmara (RBAC)
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/dashboard/noticias"
+                  className="font-medium text-civic-800 hover:underline"
+                >
+                  Gestão de Notícias e Comunicados
                 </Link>
               </li>
               <li>

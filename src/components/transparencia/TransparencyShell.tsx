@@ -15,6 +15,8 @@ const QUICK_NAV_SLUGS = [
   "diarias",
   "esic",
   "ouvidoria",
+  "carta-de-servicos",
+  "faq",
   "vereadores",
   "projetos",
   "atas",
@@ -88,7 +90,7 @@ export function TransparencyShell({
               className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-line bg-surface px-3.5 py-2 font-semibold text-civic-900 transition-colors hover:bg-civic-50"
             >
               <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
-              Todas as 26 Consultas
+              Mapa de Consultas
             </Link>
           </div>
         </div>

@@ -56,6 +56,11 @@ async function main() {
     update: {
       name: "Câmara Municipal de Angical do Piauí",
       officialName: "Poder Legislativo do Município de Angical do Piauí - PI",
+      officeHours: "Segunda a sexta-feira, das 08h às 13h30",
+      instagramUrl: "https://www.instagram.com/camaraangicalpi",
+      officialGazetteUrl: "https://www.diarioficialdosmunicipios.org/",
+      esicEmail: "esic@camaraangical.pi.gov.br",
+      ouvidoriaEmail: "ouvidoria@camaraangical.pi.gov.br",
       isActive: true,
     },
     create: {
@@ -68,7 +73,12 @@ async function main() {
       address: "Praça da Bandeira, nº 120, Centro — CEP 64410-000, Angical do Piauí - PI",
       phone: "(86) 3298-1142",
       email: "contato@camaraangical.pi.gov.br",
+      officeHours: "Segunda a sexta-feira, das 08h às 13h30",
       websiteUrl: "https://camaraangical.pi.gov.br",
+      instagramUrl: "https://www.instagram.com/camaraangicalpi",
+      officialGazetteUrl: "https://www.diarioficialdosmunicipios.org/",
+      esicEmail: "esic@camaraangical.pi.gov.br",
+      ouvidoriaEmail: "ouvidoria@camaraangical.pi.gov.br",
       radarUrl: "https://radardatransparencia.atricon.org.br/",
       primaryColor: "#0f2a4a",
       secondaryColor: "#047857",
@@ -2143,6 +2153,90 @@ async function main() {
         },
       });
     }
+  }
+
+  // ==========================================================================
+  // 9B. NOTÍCIAS E COMUNICADOS OFICIAIS DA CÂMARA (IDEMPOTENTE)
+  // ==========================================================================
+  const newsSeedData = [
+    {
+      slug: "abertura-periodo-legislativo-plenario-digital-ao-vivo",
+      title:
+        "Câmara Municipal inicia sessões ordinárias com plenário digital e votação nominal ao vivo",
+      summary:
+        "As sessões ordinárias às sextas-feiras passam a contar com painel eletrônico público, registro nominal em tempo real e publicação automática das atas no Portal da Transparência.",
+      content: [
+        "A Câmara Municipal de Angical do Piauí deu início ao calendário de sessões ordinárias com o novo sistema de Plenário Digital integrado diretamente ao Portal da Transparência.",
+        "Durante todas as reuniões plenárias, realizadas às sextas-feiras a partir das 19h, os cidadãos podem acompanhar em tempo real a lista de presença dos parlamentares, a Ordem do Dia, o tempo de fala na tribuna e o placar nominal de cada matéria votada.",
+        "Com o encerramento da sessão e a finalização da ata pela Secretaria Legislativa, o sistema publica automaticamente os documentos na Dimensão 20 da Transparência, eliminando retrabalho e ampliando o controle social conforme as diretrizes do PNTP 2026.",
+      ].join("\n\n"),
+      category: "Sessão",
+      isFeatured: true,
+      published: true,
+      publishedAt: daysAgo(2),
+      authorId: staffUsers.LEGISLATIVE_SECRETARY.id,
+    },
+    {
+      slug: "audiencia-publica-ldo-2027-participacao-popular",
+      title:
+        "Audiência Pública da LDO 2027 convida população e entidades para debater prioridades municipais",
+      summary:
+        "Comissão de Finanças e Orçamento (CFO) promove debate aberto no plenário para apresentar metas fiscais e receber sugestões da comunidade antes da votação da Lei de Diretrizes Orçamentárias.",
+      content: [
+        "A Comissão de Finanças e Orçamento (CFO) da Câmara Municipal convoca moradores, lideranças comunitárias, servidores e representantes de associações para a Audiência Pública de discussão do Projeto de Lei de Diretrizes Orçamentárias (LDO) para o exercício de 2027.",
+        "O encontro acontece na sede do Poder Legislativo, na Praça da Bandeira, nº 120, com entrada franca e transmissão aberta pelos canais oficiais da Casa.",
+        "Os cidadãos também podem enviar dúvidas e propostas previamente por meio da Ouvidoria Legislativa ou consultar a íntegra da matéria na aba de Projetos de Lei no Portal da Transparência.",
+      ].join("\n\n"),
+      category: "Audiência Pública",
+      isFeatured: false,
+      published: true,
+      publishedAt: daysAgo(5),
+      authorId: staffUsers.TRANSPARENCY_EDITOR.id,
+    },
+    {
+      slug: "portal-transparencia-100-criterios-essenciais-pntp-2026",
+      title:
+        "Portal da Transparência atinge 100% dos critérios essenciais do PNTP 2026 com acesso aberto",
+      summary:
+        "Duodécimos recebidos, despesas vinculadas às licitações, Relatório de Gestão Fiscal, e-SIC e Ouvidoria estão disponíveis em dados abertos (CSV, XLSX, JSON e PDF) sem exigência de login.",
+      content: [
+        "O Portal da Transparência exclusivo da Câmara Municipal de Angical do Piauí passou a operar em conformidade integral com os 7 critérios essenciais exigidos pela Cartilha do Programa Nacional de Transparência Pública (PNTP 2026).",
+        "A população pode consultar sem cadastro a série histórica de 2023 a 2026 de repasses de duodécimos, empenhos vinculados aos processos licitatórios, folha de pagamento com proteção de dados pessoais (LGPD), lista de fiscais de contrato, patrimônio público e frota oficial.",
+        "Também foram disponibilizados a Carta de Serviços ao Usuário e o canal de Perguntas Frequentes (FAQ), reforçando o compromisso do Legislativo Municipal com a acessibilidade digital WCAG 2.1 AA e a transparência ativa.",
+      ].join("\n\n"),
+      category: "Institucional",
+      isFeatured: false,
+      published: true,
+      publishedAt: daysAgo(9),
+      authorId: staffUsers.TRANSPARENCY_EDITOR.id,
+    },
+  ];
+
+  for (const item of newsSeedData) {
+    await prisma.chamberNews.upsert({
+      where: { chamberId_slug: { chamberId, slug: item.slug } },
+      update: {
+        title: item.title,
+        summary: item.summary,
+        content: item.content,
+        category: item.category,
+        isFeatured: item.isFeatured,
+        published: item.published,
+        authorId: item.authorId,
+      },
+      create: {
+        chamberId,
+        slug: item.slug,
+        title: item.title,
+        summary: item.summary,
+        content: item.content,
+        category: item.category,
+        isFeatured: item.isFeatured,
+        published: item.published,
+        publishedAt: item.publishedAt,
+        authorId: item.authorId,
+      },
+    });
   }
 
   // ==========================================================================

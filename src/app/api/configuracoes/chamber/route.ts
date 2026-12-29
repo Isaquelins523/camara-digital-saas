@@ -33,6 +33,16 @@ const optionalNullableUrl = z.preprocess((val) => {
   return val;
 }, z.string().max(500).refine(isSafeHttpUrl, "Informe uma URL válida (iniciando com http:// ou https://).").nullable().optional());
 
+const optionalNullableEmail = z.preprocess((val) => {
+  if (val === undefined) return undefined;
+  if (val === null) return null;
+  if (typeof val === "string") {
+    const trimmed = val.trim().toLowerCase();
+    return trimmed === "" ? null : trimmed;
+  }
+  return val;
+}, z.string().email("Informe um e-mail válido.").max(180).nullable().optional());
+
 const optionalNullableSafeUrl = z.preprocess((val) => {
   if (val === undefined) return undefined;
   if (val === null) return null;
@@ -72,7 +82,14 @@ const updateChamberSettingsSchema = z.object({
     .toLowerCase()
     .email("Informe um e-mail institucional válido.")
     .optional(),
+  officeHours: optionalNullableString(200),
   websiteUrl: optionalNullableUrl,
+  instagramUrl: optionalNullableUrl,
+  officialGazetteUrl: optionalNullableUrl,
+  esicEmail: optionalNullableEmail,
+  ouvidoriaEmail: optionalNullableEmail,
+  organicLawUrl: optionalNullableSafeUrl,
+  internalRegimentUrl: optionalNullableSafeUrl,
   radarUrl: optionalNullableUrl,
   youtubeChannelUrl: optionalNullableUrl,
   logoUrl: optionalNullableSafeUrl,
@@ -131,6 +148,8 @@ export async function PATCH(request: NextRequest) {
 
     const data = parsed.data;
     const previousLogoUrl = ctx.chamber.logoUrl;
+    const previousOrganicLawUrl = ctx.chamber.organicLawUrl;
+    const previousInternalRegimentUrl = ctx.chamber.internalRegimentUrl;
     const updateData: Prisma.ChamberUpdateInput = {};
 
     if (data.name !== undefined) updateData.name = data.name;
@@ -141,7 +160,22 @@ export async function PATCH(request: NextRequest) {
     if (data.address !== undefined) updateData.address = data.address;
     if (data.phone !== undefined) updateData.phone = data.phone;
     if (data.email !== undefined) updateData.email = data.email;
+    if (data.officeHours !== undefined) updateData.officeHours = data.officeHours;
     if (data.websiteUrl !== undefined) updateData.websiteUrl = data.websiteUrl;
+    if (data.instagramUrl !== undefined) updateData.instagramUrl = data.instagramUrl;
+    if (data.officialGazetteUrl !== undefined) {
+      updateData.officialGazetteUrl = data.officialGazetteUrl;
+    }
+    if (data.esicEmail !== undefined) updateData.esicEmail = data.esicEmail;
+    if (data.ouvidoriaEmail !== undefined) {
+      updateData.ouvidoriaEmail = data.ouvidoriaEmail;
+    }
+    if (data.organicLawUrl !== undefined) {
+      updateData.organicLawUrl = data.organicLawUrl;
+    }
+    if (data.internalRegimentUrl !== undefined) {
+      updateData.internalRegimentUrl = data.internalRegimentUrl;
+    }
     if (data.youtubeChannelUrl !== undefined) {
       updateData.youtubeChannelUrl = data.youtubeChannelUrl;
     }
@@ -189,6 +223,35 @@ export async function PATCH(request: NextRequest) {
       const parsedOldLogo = parseLocalUploadUrl(previousLogoUrl, ctx.chamberId);
       if (parsedOldLogo?.category === "chamber-logo") {
         await deleteLocalUploadIfOwned(previousLogoUrl, ctx.chamberId).catch(
+          () => undefined
+        );
+      }
+    }
+
+    if (
+      data.organicLawUrl !== undefined &&
+      previousOrganicLawUrl &&
+      previousOrganicLawUrl !== chamber.organicLawUrl
+    ) {
+      const parsedOldOrganic = parseLocalUploadUrl(previousOrganicLawUrl, ctx.chamberId);
+      if (parsedOldOrganic?.category === "organic-law-pdf") {
+        await deleteLocalUploadIfOwned(previousOrganicLawUrl, ctx.chamberId).catch(
+          () => undefined
+        );
+      }
+    }
+
+    if (
+      data.internalRegimentUrl !== undefined &&
+      previousInternalRegimentUrl &&
+      previousInternalRegimentUrl !== chamber.internalRegimentUrl
+    ) {
+      const parsedOldRegiment = parseLocalUploadUrl(
+        previousInternalRegimentUrl,
+        ctx.chamberId
+      );
+      if (parsedOldRegiment?.category === "internal-regiment-pdf") {
+        await deleteLocalUploadIfOwned(previousInternalRegimentUrl, ctx.chamberId).catch(
           () => undefined
         );
       }

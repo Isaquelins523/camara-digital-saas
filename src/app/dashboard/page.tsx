@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   ClipboardList,
   Gavel,
+  Newspaper,
   Package,
   Settings,
   Shield,
@@ -379,6 +380,29 @@ export default async function DashboardPage({
                 </CardContent>
               </Card>
             )}
+
+          {canAccessPath(session.role, "/dashboard/noticias") && (
+            <Card className="flex flex-col justify-between hover:shadow-elevated">
+              <CardHeader className="border-b-0 pb-2">
+                <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-civic-50 text-civic-800 ring-1 ring-civic-200/70">
+                  <Newspaper className="h-5 w-5" aria-hidden="true" />
+                </div>
+                <CardTitle className="text-base">Notícias &amp; Comunicados</CardTitle>
+                <CardDescription className="text-xs">
+                  Publicação de avisos oficiais, audiências públicas e comunicados com capa.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="pt-3">
+                <Link
+                  href="/dashboard/noticias"
+                  className="inline-flex min-h-[44px] w-full items-center justify-between rounded-xl bg-civic-900 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition-all hover:bg-civic-800"
+                >
+                  Gerenciar Notícias
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </CardContent>
+            </Card>
+          )}
 
           {canAccessPath(session.role, "/dashboard/configuracoes") && (
             <Card className="flex flex-col justify-between hover:shadow-elevated">

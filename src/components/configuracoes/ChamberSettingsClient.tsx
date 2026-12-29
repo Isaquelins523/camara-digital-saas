@@ -49,7 +49,14 @@ export interface SettingsChamberData {
   address: string;
   phone: string;
   email: string;
+  officeHours: string | null;
   websiteUrl: string | null;
+  instagramUrl: string | null;
+  officialGazetteUrl: string | null;
+  esicEmail: string | null;
+  ouvidoriaEmail: string | null;
+  organicLawUrl: string | null;
+  internalRegimentUrl: string | null;
   radarUrl: string;
   youtubeChannelUrl: string | null;
   logoUrl: string | null;
@@ -223,7 +230,14 @@ export function ChamberSettingsClient({
     address: initialChamber.address,
     phone: initialChamber.phone,
     email: initialChamber.email,
+    officeHours: initialChamber.officeHours ?? "",
     websiteUrl: initialChamber.websiteUrl ?? "",
+    instagramUrl: initialChamber.instagramUrl ?? "",
+    officialGazetteUrl: initialChamber.officialGazetteUrl ?? "",
+    esicEmail: initialChamber.esicEmail ?? "",
+    ouvidoriaEmail: initialChamber.ouvidoriaEmail ?? "",
+    organicLawUrl: initialChamber.organicLawUrl ?? (null as string | null),
+    internalRegimentUrl: initialChamber.internalRegimentUrl ?? (null as string | null),
     radarUrl: initialChamber.radarUrl,
     youtubeChannelUrl: initialChamber.youtubeChannelUrl ?? "",
     logoUrl: initialChamber.logoUrl ?? (null as string | null),
@@ -412,6 +426,8 @@ export function ChamberSettingsClient({
       setChamberForm((prev) => ({
         ...prev,
         logoUrl: data.chamber?.logoUrl ?? null,
+        organicLawUrl: data.chamber?.organicLawUrl ?? null,
+        internalRegimentUrl: data.chamber?.internalRegimentUrl ?? null,
       }));
     }
     if (Array.isArray(data.users)) setUsers(data.users);
@@ -459,7 +475,14 @@ export function ChamberSettingsClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...chamberForm,
+          officeHours: chamberForm.officeHours.trim() || null,
           websiteUrl: chamberForm.websiteUrl.trim() || null,
+          instagramUrl: chamberForm.instagramUrl.trim() || null,
+          officialGazetteUrl: chamberForm.officialGazetteUrl.trim() || null,
+          esicEmail: chamberForm.esicEmail.trim() || null,
+          ouvidoriaEmail: chamberForm.ouvidoriaEmail.trim() || null,
+          organicLawUrl: chamberForm.organicLawUrl?.trim() || null,
+          internalRegimentUrl: chamberForm.internalRegimentUrl?.trim() || null,
           youtubeChannelUrl: chamberForm.youtubeChannelUrl.trim() || null,
           logoUrl: chamberForm.logoUrl?.trim() || null,
           dpoPhone: chamberForm.dpoPhone.trim() || null,
@@ -1198,6 +1221,43 @@ export function ChamberSettingsClient({
                       setChamberForm((prev) => ({ ...prev, email: e.target.value }))
                     }
                   />
+                  <div className="sm:col-span-2">
+                    <Input
+                      label="Horário de Funcionamento (Atendimento Presencial)"
+                      placeholder="Ex.: Segunda a sexta-feira, das 08h às 13h30"
+                      value={chamberForm.officeHours}
+                      onChange={(e) =>
+                        setChamberForm((prev) => ({
+                          ...prev,
+                          officeHours: e.target.value,
+                        }))
+                      }
+                    />
+                  </div>
+                  <Input
+                    label="E-mail do e-SIC (opcional)"
+                    type="email"
+                    placeholder="esic@camara..."
+                    value={chamberForm.esicEmail}
+                    onChange={(e) =>
+                      setChamberForm((prev) => ({
+                        ...prev,
+                        esicEmail: e.target.value,
+                      }))
+                    }
+                  />
+                  <Input
+                    label="E-mail da Ouvidoria (opcional)"
+                    type="email"
+                    placeholder="ouvidoria@camara..."
+                    value={chamberForm.ouvidoriaEmail}
+                    onChange={(e) =>
+                      setChamberForm((prev) => ({
+                        ...prev,
+                        ouvidoriaEmail: e.target.value,
+                      }))
+                    }
+                  />
                   <Input
                     label="Site Oficial (URL opcional)"
                     type="url"
@@ -1207,6 +1267,18 @@ export function ChamberSettingsClient({
                       setChamberForm((prev) => ({
                         ...prev,
                         websiteUrl: e.target.value,
+                      }))
+                    }
+                  />
+                  <Input
+                    label="Instagram Oficial (URL opcional)"
+                    type="url"
+                    placeholder="https://instagram.com/..."
+                    value={chamberForm.instagramUrl}
+                    onChange={(e) =>
+                      setChamberForm((prev) => ({
+                        ...prev,
+                        instagramUrl: e.target.value,
                       }))
                     }
                   />
@@ -1224,6 +1296,20 @@ export function ChamberSettingsClient({
                   />
                   <div className="sm:col-span-2 lg:col-span-3">
                     <Input
+                      label="Link do Diário Oficial dos Municípios (URL opcional)"
+                      type="url"
+                      placeholder="https://www.diarioficialdosmunicipios.org/..."
+                      value={chamberForm.officialGazetteUrl}
+                      onChange={(e) =>
+                        setChamberForm((prev) => ({
+                          ...prev,
+                          officialGazetteUrl: e.target.value,
+                        }))
+                      }
+                    />
+                  </div>
+                  <div className="sm:col-span-2 lg:col-span-3">
+                    <Input
                       label="Link do Radar da Transparência Pública (PNTP 2.9)"
                       type="url"
                       required
@@ -1238,7 +1324,7 @@ export function ChamberSettingsClient({
                   </div>
                 </div>
 
-                {/* Brasão Oficial da Câmara */}
+                {/* Brasão Oficial + Documentos Estruturantes (Lei Orgânica e Regimento Interno) */}
                 <div className="rounded-2xl border border-line bg-surface-muted/30 p-4 sm:p-5">
                   <FileUploadField
                     category="chamber-logo"
@@ -1254,6 +1340,71 @@ export function ChamberSettingsClient({
                     }}
                   />
                 </div>
+
+                <fieldset className="space-y-4 rounded-2xl border border-line bg-surface-muted/30 p-4 sm:p-5">
+                  <legend className="px-2 text-sm font-bold text-civic-950">
+                    Documentos Estruturantes (/institucional — Lei Orgânica e Regimento Interno)
+                  </legend>
+                  <div className="grid gap-5 lg:grid-cols-2">
+                    <div className="space-y-3">
+                      <FileUploadField
+                        category="organic-law-pdf"
+                        entityId={chamber.id}
+                        label="PDF da Lei Orgânica Municipal"
+                        hint="Envie o PDF consolidado (até 10 MB) ou informe uma URL externa abaixo."
+                        value={chamberForm.organicLawUrl}
+                        onChange={(url) => {
+                          setChamberForm((prev) => ({ ...prev, organicLawUrl: url }));
+                          setChamber((prev) => ({ ...prev, organicLawUrl: url }));
+                          router.refresh();
+                        }}
+                      />
+                      <Input
+                        label="Ou URL direta da Lei Orgânica (http://, https:// ou /api/uploads/...)"
+                        placeholder="https://... ou /api/uploads/..."
+                        value={chamberForm.organicLawUrl ?? ""}
+                        onChange={(e) =>
+                          setChamberForm((prev) => ({
+                            ...prev,
+                            organicLawUrl: e.target.value || null,
+                          }))
+                        }
+                      />
+                    </div>
+
+                    <div className="space-y-3">
+                      <FileUploadField
+                        category="internal-regiment-pdf"
+                        entityId={chamber.id}
+                        label="PDF do Regimento Interno"
+                        hint="Envie o PDF oficial do Regimento (até 10 MB) ou informe uma URL externa abaixo."
+                        value={chamberForm.internalRegimentUrl}
+                        onChange={(url) => {
+                          setChamberForm((prev) => ({
+                            ...prev,
+                            internalRegimentUrl: url,
+                          }));
+                          setChamber((prev) => ({
+                            ...prev,
+                            internalRegimentUrl: url,
+                          }));
+                          router.refresh();
+                        }}
+                      />
+                      <Input
+                        label="Ou URL direta do Regimento Interno (http://, https:// ou /api/uploads/...)"
+                        placeholder="https://... ou /api/uploads/..."
+                        value={chamberForm.internalRegimentUrl ?? ""}
+                        onChange={(e) =>
+                          setChamberForm((prev) => ({
+                            ...prev,
+                            internalRegimentUrl: e.target.value || null,
+                          }))
+                        }
+                      />
+                    </div>
+                  </div>
+                </fieldset>
 
                 {/* Bloco LGPD */}
                 <fieldset className="space-y-4 rounded-2xl border border-line bg-surface-muted/30 p-4 sm:p-5">

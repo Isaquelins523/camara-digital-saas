@@ -10,6 +10,7 @@ import { HighlightsCarousel } from "@/components/home/HighlightsCarousel";
 import { CouncilorsCarousel } from "@/components/home/CouncilorsCarousel";
 import { LegislativeProcessTimeline } from "@/components/home/LegislativeProcessTimeline";
 import { LegislativeShowcase } from "@/components/home/LegislativeShowcase";
+import { LatestNewsSection } from "@/components/home/LatestNewsSection";
 import { CitizenParticipationBanner } from "@/components/home/CitizenParticipationBanner";
 
 export const dynamic = "force-dynamic";
@@ -52,6 +53,7 @@ export default async function HomePage() {
     vehiclesCount,
     publishedMinutesCount,
     recentPropositionsRaw,
+    recentNewsRaw,
   ] = await Promise.all([
     calculatePntpDiamondScore(chamberId),
     prisma.councilorProfile.findMany({
@@ -106,6 +108,21 @@ export default async function HomePage() {
         protocolledAt: true,
       },
     }),
+    prisma.chamberNews.findMany({
+      where: { chamberId, published: true },
+      orderBy: [{ isFeatured: "desc" }, { publishedAt: "desc" }],
+      take: 3,
+      select: {
+        id: true,
+        slug: true,
+        title: true,
+        summary: true,
+        category: true,
+        coverImageUrl: true,
+        isFeatured: true,
+        publishedAt: true,
+      },
+    }),
   ]);
 
   const councilors = [...councilorsRaw]
@@ -146,6 +163,17 @@ export default async function HomePage() {
     summary: p.summary,
     status: p.status,
     protocolledAt: p.protocolledAt.toISOString(),
+  }));
+
+  const latestNews = recentNewsRaw.map((n) => ({
+    id: n.id,
+    slug: n.slug,
+    title: n.title,
+    summary: n.summary,
+    category: n.category,
+    coverImageUrl: n.coverImageUrl,
+    isFeatured: n.isFeatured,
+    publishedAt: n.publishedAt.toISOString(),
   }));
 
   const sessionScheduleLabel = `${formatSessionDayOfWeek(
@@ -203,6 +231,13 @@ export default async function HomePage() {
             committees={committees}
           />
         </ScrollReveal>
+
+        {/* Últimas Notícias e Comunicados Oficiais */}
+        {latestNews.length > 0 && (
+          <ScrollReveal variant="fade-up">
+            <LatestNewsSection items={latestNews} chamberName={chamber.name} />
+          </ScrollReveal>
+        )}
 
         {/* Faixa Final de Participação Cidadã */}
         <ScrollReveal variant="scale-in">
